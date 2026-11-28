@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 from tinydb.table import Document
 
+from auth.models import MessageResponse
 from auth.security import get_current_user
 from database import suppliers
 from models import (
@@ -14,6 +15,7 @@ from models import (
     RateUpdate,
     StatusUpdate,
     SupplierCreate,
+    SupplierListItem,
     SupplierResponse,
 )
 
@@ -42,12 +44,12 @@ def create_supplier(
     return document_to_supplier(suppliers.get(doc_id=doc_id))
 
 
-@router.get("", response_model=list[SupplierResponse])
+@router.get("", response_model=list[SupplierListItem])
 def list_suppliers(
     country: Country | None = None,
     category: Category | None = None,
     current_user: dict[str, Any] = Depends(get_current_user),
-) -> list[SupplierResponse]:
+) -> list[SupplierListItem]:
     """Lista proveedores aplicando los filtros opcionales."""
     documents = suppliers.all()
 
@@ -58,7 +60,10 @@ def list_suppliers(
             doc for doc in documents if category.value in doc.get("categories", [])
         ]
 
-    return [document_to_supplier(doc) for doc in documents]
+    return [
+        SupplierListItem(**document_to_supplier(doc).model_dump(exclude={"notes"}))
+        for doc in documents
+    ]
 
 
 @router.get("/{id}", response_model=SupplierResponse)
@@ -112,15 +117,15 @@ def update_supplier_status(
     return document_to_supplier(suppliers.get(doc_id=id))
 
 
-@router.delete("/{id}")
+@router.delete("/{id}", response_model=MessageResponse)
 def delete_supplier(
     id: int,
     current_user: dict[str, Any] = Depends(get_current_user),
-) -> dict[str, str]:
+) -> MessageResponse:
     """Elimina el proveedor indicado."""
     doc = suppliers.get(doc_id=id)
     if doc is None:
         raise HTTPException(status_code=404, detail="Proveedor no encontrado.")
 
     suppliers.remove(doc_ids=[id])
-    return {"message": "Proveedor eliminado correctamente."}
+    return MessageResponse(message="Proveedor eliminado correctamente.")

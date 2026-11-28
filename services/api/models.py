@@ -71,6 +71,20 @@ class SupplierResponse(SupplierCreate):
     updated_at: datetime
 
 
+class SupplierListItem(BaseModel):
+    """Campos de un proveedor que se muestran en el listado."""
+
+    id: int
+    name: str
+    contact_email: str | None
+    country: Country
+    categories: list[Category]
+    rate_per_unit: float
+    currency: Currency
+    status: Status
+    updated_at: datetime
+
+
 class RateUpdate(BaseModel):
     """Nueva tarifa para actualizar un proveedor existente."""
 
