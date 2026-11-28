@@ -6,7 +6,13 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from database import incidents
-from models import Incident, IncidentCreate, IncidentStatusUpdate
+from models import (
+    Incident,
+    IncidentCreate,
+    IncidentListItem,
+    IncidentStatusUpdate,
+    IncidentSummary,
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages" / "shared"))
 
@@ -76,8 +82,8 @@ def _count_by(items: list, field: str, allowed) -> dict[str, int]:
     return counts
 
 
-@router.get("/summary")
-def get_summary() -> dict:
+@router.get("/summary", response_model=IncidentSummary)
+def get_summary() -> IncidentSummary:
     items = incidents.all()
     return {
         "total": len(items),
@@ -88,7 +94,7 @@ def get_summary() -> dict:
     }
 
 
-@router.get("", response_model=list[Incident])
+@router.get("", response_model=list[IncidentListItem])
 def list_incidents(
     status: str | None = None,
     origin: str | None = None,
