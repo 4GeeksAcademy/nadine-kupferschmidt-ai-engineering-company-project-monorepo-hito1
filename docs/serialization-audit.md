@@ -1,53 +1,53 @@
-# Auditoría de serialización de `services/api` (Fase 1)
+# Auditoría de serialización de `services/api` (Fases 1–3)
 
 Fecha: 2026-11-28
 
-**Objetivo:** que cada ruta de `services/api` declare un `response_model` explícito y devuelva solo los campos que el frontend usa, separando entradas (`Create`/`Update`) de salidas (`Public`/`Read`/`Response`). Esta fase solo documenta el diagnóstico y el contrato objetivo; no cambia código.
+**Objetivo:** que cada ruta de `services/api` declare un `response_model` explícito y devuelva solo los campos que el frontend usa, separando entradas (`Create`/`Update`) de salidas (`Public`/`Read`/`Response`). La Fase 1 documentó el diagnóstico y el contrato objetivo; la Fase 2 aplicó los cambios de código y la Fase 3 los verificó.
 
 **Leyenda:** ✅ serializado · ⚠️ parcial · ❌ sin serializar
 
 ## 1. Inventario de rutas
 
-Las rutas de auth van primero. "Antes" es el estado actual del código. "Después" queda en *pendiente* hasta implementar la Fase 2.
+Las rutas de auth van primero. "Antes" es el estado original del código, antes de la implementación. "Después" refleja el estado tras la Fase 2.
 
 | Método | Ruta | Propósito | Antes | Después |
 |---|---|---|---|---|
-| POST | /auth/login | Iniciar sesión | ✅ `TokenResponse` | pendiente |
-| GET | /auth/me | Datos del usuario actual | ⚠️ `MeResponse` (incluye `profile.id` y `profile.user_id`) | pendiente |
-| POST | /auth/forgot-password | Solicitar recuperación | ✅ `MessageResponse` | pendiente |
-| POST | /auth/reset-password | Restablecer contraseña | ✅ `MessageResponse` | pendiente |
-| POST | /auth/change-password | Cambiar contraseña | ✅ `MessageResponse` | pendiente |
-| POST | /users | Registrar usuario | ⚠️ `UserResponse` (incluye `email`) | pendiente |
-| GET | /users | Listar usuarios | ⚠️ `list[UserResponse]` (incluye `email`) | pendiente |
-| GET | /users/{user_id} | Ver usuario | ⚠️ `UserResponse` | pendiente |
-| PUT | /users/{user_id} | Editar usuario | ⚠️ `UserResponse` | pendiente |
-| DELETE | /users/{user_id} | Eliminar usuario | ⚠️ 204 sin `response_model` | pendiente |
-| GET | /profiles/me | Ver perfil propio | ⚠️ `ProfileResponse` (incluye `id` y `user_id`) | pendiente |
-| PUT | /profiles/me | Editar perfil propio | ⚠️ `ProfileResponse` | pendiente |
-| POST | /suppliers | Crear proveedor | ✅ `SupplierResponse` (201) | pendiente |
-| GET | /suppliers | Listar proveedores | ⚠️ `list[SupplierResponse]` | pendiente |
-| GET | /suppliers/{id} | Ver proveedor | ✅ `SupplierResponse` | pendiente |
-| PATCH | /suppliers/{id}/rate | Cambiar tarifa | ✅ `SupplierResponse` | pendiente |
-| PATCH | /suppliers/{id}/status | Cambiar estado | ✅ `SupplierResponse` | pendiente |
-| DELETE | /suppliers/{id} | Eliminar proveedor | ❌ sin `response_model` | pendiente |
-| POST | /api/incidents | Crear incidencia | ✅ `Incident` (201); entrada `IncidentCreate` | pendiente |
-| GET | /api/incidents | Listar incidencias | ⚠️ `list[Incident]` | pendiente |
-| GET | /api/incidents/{id} | Ver incidencia | ✅ `Incident` | pendiente |
-| PATCH | /api/incidents/{id}/status | Cambiar estado de incidencia | ✅ `Incident` | pendiente |
-| GET | /api/incidents/summary | Resumen de incidencias | ❌ sin `response_model` | pendiente |
-| POST | /api/incidents/analyze | Analizar incidencias | ❌ sin `response_model` | pendiente |
-| GET | /api/incidents/results/export | Exportar resultados (CSV) | ⚠️ `text/csv` sin `response_model` | pendiente |
-| GET | /inventory/products | Listar ingredientes | ✅ `list[IngredientRead]` | pendiente |
-| POST | /inventory/products | Crear ingrediente | ✅ `IngredientRead` (201) | pendiente |
-| GET | /inventory/products/{ingredient_id} | Ver ingrediente | ✅ `IngredientRead` | pendiente |
-| POST | /inventory/orders/inbound | Registrar entrada | ✅ `IngredientEntryRead` (201) | pendiente |
-| POST | /inventory/orders/outbound | Registrar salida | ✅ `IngredientExitRead` (201) | pendiente |
-| GET | /inventory/orders | Listar movimientos | ⚠️ `list[OrderRead]` | pendiente |
-| GET | / | Estado de la API (`main.py`) | ❌ dict sin modelo | pendiente |
+| POST | /auth/login | Iniciar sesión | ✅ `TokenResponse` | ✅ `TokenResponse` |
+| GET | /auth/me | Datos del usuario actual | ⚠️ `MeResponse` (incluye `profile.id` y `profile.user_id`) | ✅ `MeResponse` (`profile`: `ProfileRead`) |
+| POST | /auth/forgot-password | Solicitar recuperación | ✅ `MessageResponse` | ✅ `MessageResponse` |
+| POST | /auth/reset-password | Restablecer contraseña | ✅ `MessageResponse` | ✅ `MessageResponse` |
+| POST | /auth/change-password | Cambiar contraseña | ✅ `MessageResponse` | ✅ `MessageResponse` |
+| POST | /users | Registrar usuario | ⚠️ `UserResponse` (incluye `email`) | ✅ `UserPublic` (201) |
+| GET | /users | Listar usuarios | ⚠️ `list[UserResponse]` (incluye `email`) | ✅ `list[UserListItem]` |
+| GET | /users/{user_id} | Ver usuario | ⚠️ `UserResponse` | ✅ `UserPublic` |
+| PUT | /users/{user_id} | Editar usuario | ⚠️ `UserResponse` | ✅ `UserPublic` |
+| DELETE | /users/{user_id} | Eliminar usuario | ⚠️ 204 sin `response_model` | ✅ 204, `response_model=None` |
+| GET | /profiles/me | Ver perfil propio | ⚠️ `ProfileResponse` (incluye `id` y `user_id`) | ✅ `ProfileRead` |
+| PUT | /profiles/me | Editar perfil propio | ⚠️ `ProfileResponse` | ✅ `ProfileRead` |
+| POST | /suppliers | Crear proveedor | ✅ `SupplierResponse` (201) | ✅ `SupplierResponse` (201) |
+| GET | /suppliers | Listar proveedores | ⚠️ `list[SupplierResponse]` | ✅ `list[SupplierListItem]` |
+| GET | /suppliers/{id} | Ver proveedor | ✅ `SupplierResponse` | ✅ `SupplierResponse` |
+| PATCH | /suppliers/{id}/rate | Cambiar tarifa | ✅ `SupplierResponse` | ✅ `SupplierResponse` |
+| PATCH | /suppliers/{id}/status | Cambiar estado | ✅ `SupplierResponse` | ✅ `SupplierResponse` |
+| DELETE | /suppliers/{id} | Eliminar proveedor | ❌ sin `response_model` | ✅ `MessageResponse` |
+| POST | /api/incidents | Crear incidencia | ✅ `Incident` (201); entrada `IncidentCreate` | ✅ `Incident` (201); entrada `IncidentCreate` |
+| GET | /api/incidents | Listar incidencias | ⚠️ `list[Incident]` | ✅ `list[IncidentListItem]` |
+| GET | /api/incidents/{id} | Ver incidencia | ✅ `Incident` | ✅ `Incident` |
+| PATCH | /api/incidents/{id}/status | Cambiar estado de incidencia | ✅ `Incident` | ✅ `Incident` |
+| GET | /api/incidents/summary | Resumen de incidencias | ❌ sin `response_model` | ✅ `IncidentSummary` |
+| POST | /api/incidents/analyze | Analizar incidencias | ❌ sin `response_model` | ✅ `AnalysisResponse` |
+| GET | /api/incidents/results/export | Exportar resultados (CSV) | ⚠️ `text/csv` sin `response_model` | ✅ CSV, `response_class=Response`, `response_model=None` |
+| GET | /inventory/products | Listar ingredientes | ✅ `list[IngredientRead]` | ✅ `list[IngredientRead]` |
+| POST | /inventory/products | Crear ingrediente | ✅ `IngredientRead` (201) | ✅ `IngredientRead` (201) |
+| GET | /inventory/products/{ingredient_id} | Ver ingrediente | ✅ `IngredientRead` | ✅ `IngredientRead` |
+| POST | /inventory/orders/inbound | Registrar entrada | ✅ `IngredientEntryRead` (201) | ✅ `IngredientEntryRead` (201) |
+| POST | /inventory/orders/outbound | Registrar salida | ✅ `IngredientExitRead` (201) | ✅ `IngredientExitRead` (201) |
+| GET | /inventory/orders | Listar movimientos | ⚠️ `list[OrderRead]` | ✅ `list[OrderRead]` (sin `ingredient_id`) |
+| GET | / | Estado de la API (`main.py`) | ❌ dict sin modelo | ✅ `MessageResponse` |
 
-**Resumen de estado actual:** ✅ 16 · ⚠️ 12 · ❌ 4 (total 32 rutas).
+**Resumen de estado:** Antes: ✅ 16 · ⚠️ 12 · ❌ 4. Después: ✅ 32 (total 32 rutas).
 
-## 2. Hallazgos por ruta
+## 2. Hallazgos (antes de la implementación)
 
 ### 2.1 Auth
 
@@ -101,7 +101,7 @@ Las rutas de auth van primero. "Antes" es el estado actual del código. "Despué
 - **Hoy:** `ProfileResponse` devuelve `id`, `user_id`, `name`, `phone`, `address`.
 - **Entrada objetivo:** GET sin entrada. PUT mantiene `ProfileUpdate`.
 - **Salida objetivo:** `ProfileRead`: `name`, `phone`, `address`.
-- **Por qué:** la vista de perfil lee solo esos tres campos (verificación b). Los tests que revisan `user_id` se actualizan (ver sección 4).
+- **Por qué:** la vista de perfil lee solo esos tres campos (verificación b). Los tests que revisan `user_id` se actualizan (ver sección 5).
 
 ### 2.4 Suppliers
 
@@ -200,14 +200,37 @@ Las rutas de auth van primero. "Antes" es el estado actual del código. "Despué
 | POST /inventory/orders/inbound y /outbound | Solo el ID del ingrediente en la respuesta | El cliente acaba de enviarlo; no hace falta devolver el objeto completo. |
 | IDs de `OrderRead` | Pueden repetirse entre entradas y salidas. Se deja así; el frontend usa `order_type` + `id`. | Cambiar el ID tendría más impacto que el beneficio. |
 
-## 4. Impacto en tests
+## 4. Cambios aplicados (Fase 2)
 
-- `services/api/tests/test_users.py`, `test_list_and_get_users_when_logged_in` (línea 24): revisa `email` en el listado. Se actualiza, porque `GET /users` ya no devuelve `email`.
-- `services/api/tests/test_profiles.py` (líneas 14 y 27): revisan `response.json()["user_id"]`. Se actualizan, porque `ProfileRead` no tiene `user_id`.
-- Los tests PUT de `test_users.py` (aprox. líneas 58–125) comprueban la base de datos y no la respuesta, así que no cambian.
-- `services/api/tests/test_token.py` (líneas 24–28) revisa `id`, `email` y `profile.name` de `/auth/me`. Siguen siendo válidos.
+### Auth, users y profiles
+- `services/api/auth/models.py`: añadidos `UserPublic`, `UserListItem`, `ProfileRead` y `MeResponse` (con `profile: ProfileRead`). Eliminados `UserResponse` y `ProfileResponse`. Entradas, `TokenResponse` y `MessageResponse` sin cambios.
+- `services/api/routes/users.py`: POST, GET/{id} y PUT/{id} usan `UserPublic`; el listado usa `list[UserListItem]`; DELETE declara `response_model=None` (sigue con 204 y `Response`).
+- `services/api/routes/profiles.py`: GET y PUT de `/me` usan `ProfileRead`.
+- `services/api/routes/auth.py`: sin cambios. `/auth/me` ya usaba `MeResponse`, que ahora arma `profile` con `ProfileRead`.
 
-## 5. Observaciones fuera de alcance
+### Suppliers y GET /
+- `services/api/models.py`: añadido `SupplierListItem` (sin `notes`). `SupplierResponse` sin cambios.
+- `services/api/routes/suppliers.py`: `GET /suppliers` usa `list[SupplierListItem]`. `DELETE /{id}` usa `MessageResponse` en lugar de `dict[str, str]`, con el mismo texto. Se reutiliza `MessageResponse` de `auth/models.py`.
+- `services/api/main.py`: `GET /` usa `MessageResponse`, con el mismo texto. La importación de `MessageResponse` no produce import circular.
+
+### Incidents
+- `services/api/models.py`: añadidos `IncidentListItem`, `IncidentSummary`, `InvalidRule`, `AnalysisMetrics` y `AnalysisResponse`. `Incident` e `IncidentCreate` sin cambios; `IncidentCreate` mantiene `status` por decisión tomada tras el conflicto.
+- `services/api/routes/incident_manager.py`: `GET /api/incidents` usa `list[IncidentListItem]`; `GET /api/incidents/summary` usa `IncidentSummary`.
+- `services/api/routes/incidents.py`: `POST /analyze` usa `AnalysisResponse`. El export declara `response_class=Response`, `response_model=None` y `responses` con `text/csv`, para que /docs lo muestre bien. El CSV se genera igual.
+
+### Inventory
+- `services/api/inventory/schemas.py`: quitado `ingredient_id` de `OrderRead`.
+- `services/api/routes/inventory.py`: `list_orders` ya no pasa `ingredient_id`. Nombre y SKU siguen saliendo del ingrediente relacionado.
+
+## 5. Impacto en tests
+
+- `services/api/tests/test_users.py`, `test_list_and_get_users_when_logged_in`: se cambió la comprobación de `email`. Ahora se verifica que el item tiene `id` y `role`, y que `email` no está.
+- `services/api/tests/test_profiles.py`: donde se revisaba `response.json()["user_id"]`, ahora se verifica que `user_id` e `id` no están en la respuesta y que `name` tiene el valor esperado.
+- `services/api/tests/test_register.py`: se añadió `test_register_response_has_no_email_or_password`, que registra un usuario y comprueba que la respuesta no tiene `email`, `password` ni `hashed_password`.
+- Los tests PUT de `test_users.py` comprueban la base de datos y no la respuesta, así que no se modificaron.
+- `services/api/tests/test_token.py` revisa `id`, `email` y `profile.name` de `/auth/me`. Se mantuvo sin cambios, porque esos campos siguen en `MeResponse`.
+
+## 6. Observaciones fuera de alcance
 
 No se cambian en este proyecto.
 
@@ -216,10 +239,23 @@ No se cambian en este proyecto.
 - **Talent pipeline tracker:** `uis/talent-pipeline-tracker/lib/api.ts` llama a `/records`, `/records/{id}` y `/records/{id}/notes`. Ninguna de esas rutas existe en `services/api`.
 - **Estados desalineados:** el gestor de incidencias usa `open`, `in_progress`, `resolved` y `discarded` (`packages/shared/incident_manager/constants.py`). El analizador usa `OPEN`, `CLOSED` y `DISCARDED` (`packages/shared/incidents_analysis/analysis.py`).
 
-## 6. Checklist final
+## 7. Verificación (Fase 3)
 
-- [ ] Todas las rutas en ✅
-- [ ] Cada ruta con `response_model` explícito
-- [ ] Entradas separadas de salidas
-- [ ] Tests en verde
-- [ ] 3 rutas probadas en `/docs`
+**Tests automáticos:** `uv run pytest` en `services/api` → 47 passed, sin regresiones, tras cada grupo de cambios.
+
+**Pruebas manuales en `/docs`:**
+
+| Ruta | Tipo | Resultado esperado | Resultado |
+|---|---|---|---|
+| POST /users | escritura | 201 con `id`, `role`, `is_active`, `created_at`; sin `email` ni contraseña | OK |
+| GET /auth/me | detalle | 200 con `id`, `email`, `role`, `profile` (`name`, `phone`, `address`); sin `profile.id` ni `profile.user_id` | OK |
+| GET /suppliers | listado | 200 con 9 campos por proveedor, sin `notes` | OK |
+| POST /api/incidents/analyze | extra (sin tests automáticos) | 200 con `metrics` (12 campos) e `invalid_rules`, usando `incidents-brasaland.csv` | OK |
+
+## 8. Checklist final
+
+- [x] Todas las rutas en ✅
+- [x] Cada ruta con `response_model` explícito
+- [x] Entradas separadas de salidas
+- [x] Tests en verde
+- [x] 3 rutas probadas en `/docs`
