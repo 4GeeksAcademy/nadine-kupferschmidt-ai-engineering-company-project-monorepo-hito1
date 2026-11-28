@@ -3,14 +3,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from auth import services
-from auth.models import UserCreate, UserResponse, UserUpdate
+from auth.models import UserCreate, UserListItem, UserPublic, UserUpdate
 from auth.security import get_current_user
 
 users_router = APIRouter(prefix="/users", tags=["users"])
 
 
-@users_router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_user_route(data: UserCreate) -> UserResponse:
+@users_router.post("", response_model=UserPublic, status_code=status.HTTP_201_CREATED)
+def create_user_route(data: UserCreate) -> UserPublic:
     """Registra un usuario y su perfil inicial."""
     if not services.is_valid_email(data.email):
         raise HTTPException(
@@ -26,19 +26,19 @@ def create_user_route(data: UserCreate) -> UserResponse:
         ) from error
 
 
-@users_router.get("", response_model=list[UserResponse])
+@users_router.get("", response_model=list[UserListItem])
 def list_users_route(
     current_user: dict[str, Any] = Depends(get_current_user),
-) -> list[UserResponse]:
+) -> list[UserListItem]:
     """Lista los usuarios registrados."""
     return services.list_users()
 
 
-@users_router.get("/{user_id}", response_model=UserResponse)
+@users_router.get("/{user_id}", response_model=UserPublic)
 def get_user_route(
     user_id: str,
     current_user: dict[str, Any] = Depends(get_current_user),
-) -> UserResponse:
+) -> UserPublic:
     """Obtiene un usuario por su ID."""
     user = services.get_user_by_id(user_id)
     if user is None:
@@ -49,12 +49,12 @@ def get_user_route(
     return user
 
 
-@users_router.put("/{user_id}", response_model=UserResponse)
+@users_router.put("/{user_id}", response_model=UserPublic)
 def update_user_route(
     user_id: str,
     data: UserUpdate,
     current_user: dict[str, Any] = Depends(get_current_user),
-) -> UserResponse:
+) -> UserPublic:
     """Actualiza el email o rol permitido del usuario."""
     user = services.get_user_by_id(user_id)
     if user is None:
@@ -100,6 +100,7 @@ def update_user_route(
     "/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_class=Response,
+    response_model=None,
 )
 def delete_user_route(
     user_id: str,

@@ -21,7 +21,10 @@ def test_list_and_get_users_when_logged_in(client, seeded_user, auth_headers):
     """Camino feliz: un usuario autenticado puede listar usuarios y ver uno por su ID."""
     list_response = client.get("/users", headers=auth_headers)
     assert list_response.status_code == 200
-    assert "ana@brasaland.com" in [item["email"] for item in list_response.json()]
+    items = list_response.json()
+    assert all("id" in item and "role" in item for item in items)
+    assert all("email" not in item for item in items)
+    assert seeded_user["id"] in [item["id"] for item in items]
 
     get_response = client.get(f"/users/{seeded_user['id']}", headers=auth_headers)
     assert get_response.status_code == 200

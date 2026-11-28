@@ -11,7 +11,8 @@ def test_get_my_profile_returns_owner_profile(client, seeded_user, auth_headers)
     response = client.get("/profiles/me", headers=auth_headers)
 
     assert response.status_code == 200
-    assert response.json()["user_id"] == seeded_user["id"]
+    assert "user_id" not in response.json()
+    assert "id" not in response.json()
     assert response.json()["name"] == "Ana"
 
 
@@ -23,8 +24,10 @@ def test_get_my_profile_without_optional_data(client):
     response = client.get("/profiles/me", headers={"Authorization": f"Bearer {token}"})
 
     assert response.status_code == 200
+    assert "user_id" not in response.json()
+    assert "id" not in response.json()
+    assert response.json()["name"] is None
     # El endpoint devuelve el perfil de Beto, no el de otra persona.
-    assert response.json()["user_id"] == beto["id"]
     profile = profiles.get(Query().user_id == beto["id"])
     assert profile is not None
     assert profile["name"] is None
