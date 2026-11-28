@@ -279,7 +279,6 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
         OrderRead(
             id=entry.id,
             order_type="inbound",
-            ingredient_id=entry.ingredient_id,
             ingredient_name=entry.ingredient.name,
             ingredient_sku=entry.ingredient.sku,
             unit=entry.ingredient.unit,
@@ -299,7 +298,6 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
         OrderRead(
             id=exit_record.id,
             order_type="outbound",
-            ingredient_id=exit_record.ingredient_id,
             ingredient_name=exit_record.ingredient.name,
             ingredient_sku=exit_record.ingredient.sku,
             unit=exit_record.ingredient.unit,

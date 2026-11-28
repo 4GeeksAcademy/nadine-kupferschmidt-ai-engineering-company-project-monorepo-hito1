@@ -29,14 +29,21 @@ class UserUpdate(BaseModel):
     role: Role | None = None
 
 
-class UserResponse(BaseModel):
-    """Datos públicos de un usuario, sin credenciales."""
+class UserPublic(BaseModel):
+    """Datos públicos de un usuario, sin email ni credenciales."""
 
     id: str
-    email: str
-    is_active: bool
     role: Role = Role.user
+    is_active: bool
     created_at: datetime
+
+
+class UserListItem(BaseModel):
+    """Datos de un usuario en el listado, sin email ni credenciales."""
+
+    id: str
+    role: Role = Role.user
+    is_active: bool
 
 
 class ProfileUpdate(BaseModel):
@@ -47,11 +54,9 @@ class ProfileUpdate(BaseModel):
     address: str | None = None
 
 
-class ProfileResponse(BaseModel):
+class ProfileRead(BaseModel):
     """Datos del perfil asociado a un usuario."""
 
-    id: str
-    user_id: str
     name: str | None = None
     phone: str | None = None
     address: str | None = None
@@ -77,7 +82,7 @@ class MeResponse(BaseModel):
     id: str
     email: str
     role: Role = Role.user
-    profile: ProfileResponse | None = None
+    profile: ProfileRead | None = None
 
 
 class ForgotPasswordRequest(BaseModel):

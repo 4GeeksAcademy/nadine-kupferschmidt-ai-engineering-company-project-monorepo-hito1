@@ -71,6 +71,20 @@ class SupplierResponse(SupplierCreate):
     updated_at: datetime
 
 
+class SupplierListItem(BaseModel):
+    """Campos de un proveedor que se muestran en el listado."""
+
+    id: int
+    name: str
+    contact_email: str | None
+    country: Country
+    categories: list[Category]
+    rate_per_unit: float
+    currency: Currency
+    status: Status
+    updated_at: datetime
+
+
 class RateUpdate(BaseModel):
     """Nueva tarifa para actualizar un proveedor existente."""
 
@@ -112,3 +126,56 @@ class Incident(BaseModel):
     branch: str
     created_at: str
     updated_at: str
+
+
+class IncidentListItem(BaseModel):
+    """Campos de una incidencia que se muestran en el listado."""
+
+    id: int
+    title: str
+    status: str
+    category: str
+    origin: str
+    branch: str
+    created_at: str
+
+
+class IncidentSummary(BaseModel):
+    """Conteos agregados de incidencias por estado, categoría, origen y sede."""
+
+    total: int
+    by_status: dict[str, int]
+    by_category: dict[str, int]
+    by_origin: dict[str, int]
+    by_branch: dict[str, int]
+
+
+class InvalidRule(BaseModel):
+    """Regla de validación que puede fallar en un registro del CSV."""
+
+    code: str
+    label: str
+
+
+class AnalysisMetrics(BaseModel):
+    """Métricas calculadas por calculate_metrics para un CSV analizado."""
+
+    total: int
+    valid: int
+    invalid: int
+    invalid_counts: dict[str, int]
+    category_counts: dict[str, int]
+    category_percentages: dict[str, float]
+    status_counts: dict[str, int]
+    status_percentages: dict[str, float]
+    closed_cases: int
+    scored_cases: int
+    average_score: float
+    score_counts: dict[int, int]
+
+
+class AnalysisResponse(BaseModel):
+    """Resultado del análisis de un CSV de incidencias."""
+
+    metrics: AnalysisMetrics
+    invalid_rules: list[InvalidRule]

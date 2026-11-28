@@ -10,3 +10,6 @@ scripts/results.csv
 # Variables de entorno (nunca subir)
 .env
 .env.local
+
+# Notas de auditoría locales
+NOTAS-COPILOT.md

@@ -24,6 +24,20 @@ def test_register_creates_active_user_with_default_role_and_profile(client):
     assert profile["name"] == "Beto"
 
 
+def test_register_response_has_no_email_or_password(client):
+    """Caso límite: la respuesta del registro no expone email ni contraseña."""
+    response = client.post(
+        "/users",
+        json={"email": "dani@brasaland.com", "password": "clave-segura-5"},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert "email" not in body
+    assert "password" not in body
+    assert "hashed_password" not in body
+
+
 def test_register_rejects_duplicate_email(client, seeded_user):
     """Caso límite: no se puede registrar dos veces el mismo email."""
     response = client.post(

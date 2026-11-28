@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from auth.security import get_current_user
+from models import AnalysisResponse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "packages" / "shared"))
 
@@ -26,7 +27,7 @@ logger = logging.getLogger(__name__)
 last_analysis: Optional[dict[str, object]] = None
 
 
-@router.post("/analyze")
+@router.post("/analyze", response_model=AnalysisResponse)
 async def analyze(
     file: UploadFile = File(...),
     current_user: dict[str, Any] = Depends(get_current_user),
@@ -76,7 +77,12 @@ async def analyze(
     }
 
 
-@router.get("/results/export")
+@router.get(
+    "/results/export",
+    response_class=Response,
+    response_model=None,
+    responses={200: {"content": {"text/csv": {}}, "description": "Archivo CSV con el último análisis"}},
+)
 def export_results(
     current_user: dict[str, Any] = Depends(get_current_user),
 ) -> Response:

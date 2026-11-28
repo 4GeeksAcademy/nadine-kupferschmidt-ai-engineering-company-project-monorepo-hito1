@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from auth.models import MessageResponse
 from inventory.database import create_db_and_tables
 from routes.auth import auth_router
 from routes.incident_manager import router as incident_manager_router
@@ -51,6 +52,6 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
     )
 
 
-@app.get("/")
-def health_check() -> dict[str, str]:
-    return {"message": "La API está funcionando."}
+@app.get("/", response_model=MessageResponse)
+def health_check() -> MessageResponse:
+    return MessageResponse(message="La API está funcionando.")
