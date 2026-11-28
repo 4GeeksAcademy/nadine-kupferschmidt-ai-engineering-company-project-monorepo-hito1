@@ -4,45 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Únete a Brasa Points — Brasaland</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta name="description" content="Regístrate en el programa de fidelización Brasa Points y empieza a acumular puntos con cada visita a Brasaland.">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              ivory: '#F5F0EB',
-              beige: '#EDE5DC',
-              cream: '#E8DDD2',
-              charcoal: '#2C2724',
-              darkbrown: '#1C1816',
-              earth: '#6B5A4E',
-              ochre: '#C6974A',
-              gold: '#B8863C',
-              warmgray: '#8C8279',
-            },
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            serif: ['Playfair Display', 'Georgia', 'serif'],
-          },
-          keyframes: {
-            stepFadeIn: {
-              '0%': { opacity: '0', transform: 'translateY(12px)' },
-              '100%': { opacity: '1', transform: 'translateY(0)' },
-            },
-          },
-          animation: {
-            stepFadeIn: 'stepFadeIn 0.4s ease forwards',
-          },
-        },
-      },
-    };
-  </script>
+  <link rel="stylesheet" href="dist/output.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"></noscript>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -83,8 +51,8 @@
         <!-- Language selector + back link -->
         <div class="flex items-center gap-4">
           <div class="flex border border-brand-ochre/30 rounded" role="radiogroup" aria-label="Seleccionar idioma">
-            <button data-lang="es" aria-pressed="true" aria-checked="true" class="inline-flex items-center justify-center min-w-11 min-h-11 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-brand-ochre border-brand-ochre bg-brand-ochre/10 transition-all duration-300 motion-reduce:transition-none" onclick="toggleLanguage()">ES</button>
-            <button data-lang="en" aria-pressed="false" aria-checked="false" class="inline-flex items-center justify-center min-w-11 min-h-11 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-brand-ivory/70 border-l border-brand-ochre/30 bg-transparent transition-all duration-300 motion-reduce:transition-none" onclick="toggleLanguage()">EN</button>
+            <button data-lang="es" aria-pressed="true" class="inline-flex items-center justify-center min-w-11 min-h-11 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-brand-ochre border-brand-ochre bg-brand-ochre/10 transition-all duration-300 motion-reduce:transition-none" onclick="toggleLanguage()">ES</button>
+            <button data-lang="en" aria-pressed="false" class="inline-flex items-center justify-center min-w-11 min-h-11 px-3 py-1.5 text-xs font-medium uppercase tracking-wider text-brand-ivory/70 border-l border-brand-ochre/30 bg-transparent transition-all duration-300 motion-reduce:transition-none" onclick="toggleLanguage()">EN</button>
           </div>
           <a href="index.html" class="text-brand-ivory/75 hover:text-brand-ochre text-xs uppercase tracking-wider font-medium transition-colors duration-300 hidden sm:inline-block" data-i18n="back">← Volver al inicio</a>
         </div>
@@ -548,18 +516,16 @@
       document.documentElement.lang = safeLang;
       document.documentElement.dataset.lang = safeLang;
 
-      document.querySelectorAll('[data-lang]').forEach(btn => {
+      document.querySelectorAll('button[data-lang]').forEach(btn => {
         const btnLang = btn.dataset.lang;
         if (btnLang === safeLang) {
           btn.classList.remove('text-brand-ivory/70', 'border-brand-ivory/20');
           btn.classList.add('text-brand-ochre', 'border-brand-ochre', 'bg-brand-ochre/10');
           btn.setAttribute('aria-pressed', 'true');
-          btn.setAttribute('aria-checked', 'true');
         } else {
           btn.classList.remove('text-brand-ochre', 'border-brand-ochre', 'bg-brand-ochre/10');
           btn.classList.add('text-brand-ivory/70', 'border-brand-ivory/20');
           btn.setAttribute('aria-pressed', 'false');
-          btn.setAttribute('aria-checked', 'false');
         }
       });
 
