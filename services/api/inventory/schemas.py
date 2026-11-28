@@ -98,7 +98,6 @@ class OrderRead(BaseModel):
 
     id: int
     order_type: Literal["inbound", "outbound"]
-    ingredient_id: int
     ingredient_name: str
     ingredient_sku: str
     unit: str
