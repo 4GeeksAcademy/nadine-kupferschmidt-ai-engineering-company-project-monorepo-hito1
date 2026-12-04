@@ -1,10 +1,14 @@
 from typing import Any
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi_cache import FastAPICache
+from fastapi_cache.decorator import cache
 from sqlalchemy import func
 from sqlmodel import Session, select
 
 from auth.security import get_current_user
+from cache_keys import shared_key_builder
 from inventory.database import get_db
 from inventory.models import Ingredient, IngredientEntry, IngredientExit
 from inventory.schemas import (
@@ -42,7 +46,9 @@ def compute_stock(session: Session, ingredient_id: int) -> float:
     return float(total_entries) - float(total_exits)
 
 
+# El stock no depende del usuario, por eso la clave es compartida entre usuarios.
 @inventory_router.get("/products", response_model=list[IngredientRead])
+@cache(expire=30, namespace="inventory", key_builder=shared_key_builder)
 def list_products(session: Session = Depends(get_db)) -> list[IngredientRead]:
     """Lista todos los ingredientes con su stock calculado.
     
@@ -120,6 +126,7 @@ def create_product(
     session.add(ingredient)
     session.commit()
     session.refresh(ingredient)
+    anyio.from_thread.run(FastAPICache.clear, "inventory")
 
     return IngredientRead(
         id=ingredient.id,
@@ -194,6 +201,7 @@ def create_inbound_order(
     session.add(entry)
     session.commit()
     session.refresh(entry)
+    anyio.from_thread.run(FastAPICache.clear, "inventory")
 
     return IngredientEntryRead(
         id=entry.id,
@@ -254,6 +262,7 @@ def create_outbound_order(
     session.add(exit_record)
     session.commit()
     session.refresh(exit_record)
+    anyio.from_thread.run(FastAPICache.clear, "inventory")
 
     return IngredientExitRead(
         id=exit_record.id,

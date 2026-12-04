@@ -145,7 +145,9 @@ export default function ResumenIncidenciasPage() {
       setLoading(true);
       setLoadError(false);
       try {
-        const response = await apiFetch("/api/incidents/summary");
+        // La API cachea esta respuesta en el servidor y manda max-age al navegador;
+        // "no-cache" obliga al navegador a revalidar siempre, para no mostrar datos viejos tras crear un incidente.
+        const response = await apiFetch("/api/incidents/summary", { cache: "no-cache" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = (await response.json()) as Summary;
         if (!ignore) setSummary(data);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { listIngredients } from "@/lib/inventory";
 import type { Ingredient } from "@/types/inventory";
@@ -12,11 +12,43 @@ const DEFAULT_ERROR_MESSAGE = "No se pudieron cargar los ingredientes.";
 const SECONDARY_BUTTON_CLASS =
   "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-bo-border bg-bo-surface px-4 text-sm text-bo-text hover:bg-bo-stripe focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bo-text";
 
+type SortKey = "name-asc" | "stock-asc" | "stock-desc";
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: "name-asc", label: "Nombre (A-Z)" },
+  { value: "stock-asc", label: "Stock (menor a mayor)" },
+  { value: "stock-desc", label: "Stock (mayor a menor)" },
+];
+
 export default function IngredientsPage() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortKey, setSortKey] = useState<SortKey>("name-asc");
+
+  // Con muchos insumos, filtrar y ordenar en cada render (por ejemplo, en cada tecla del buscador) es costoso; así solo se recalcula cuando cambian los datos, la búsqueda o el orden.
+  const visibleIngredients = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = query
+      ? ingredients.filter(
+          (ingredient) =>
+            ingredient.name.toLowerCase().includes(query) ||
+            ingredient.sku.toLowerCase().includes(query),
+        )
+      : ingredients;
+    // Se copia antes de ordenar para no modificar el estado original.
+    const sorted = [...filtered];
+    if (sortKey === "name-asc") {
+      sorted.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    } else if (sortKey === "stock-asc") {
+      sorted.sort((a, b) => a.current_stock - b.current_stock);
+    } else {
+      sorted.sort((a, b) => b.current_stock - a.current_stock);
+    }
+    return sorted;
+  }, [ingredients, searchQuery, sortKey]);
 
   useEffect(() => {
     let active = true;
@@ -87,8 +119,44 @@ export default function IngredientsPage() {
         ) : ingredients.length === 0 ? (
           <p className="p-6 text-sm text-bo-muted">Todavía no hay ingredientes registrados.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+          <>
+            <div
+              role="search"
+              aria-label="Buscar y ordenar insumos"
+              className="flex flex-wrap items-end gap-4 border-b border-bo-border p-5"
+            >
+              <label className="flex min-w-64 flex-col gap-1 text-sm text-bo-muted">
+                Buscar por nombre o SKU
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  className="min-h-11 rounded-[10px] border border-bo-border bg-bo-surface px-3 text-bo-text"
+                />
+              </label>
+
+              <label className="flex min-w-48 flex-col gap-1 text-sm text-bo-muted">
+                Ordenar por
+                <select
+                  value={sortKey}
+                  onChange={(event) => setSortKey(event.target.value as SortKey)}
+                  className="min-h-11 rounded-[10px] border border-bo-border bg-bo-surface px-3 text-bo-text"
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <p className="ml-auto self-center text-sm text-bo-muted" aria-live="polite">
+                Mostrando {visibleIngredients.length} de {ingredients.length} insumos
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
               <thead className="bg-bo-page text-xs font-medium text-bo-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">Ingrediente</th>
@@ -101,7 +169,7 @@ export default function IngredientsPage() {
                 </tr>
               </thead>
               <tbody>
-                {ingredients.map((ingredient, index) => (
+                {visibleIngredients.map((ingredient, index) => (
                   <tr
                     key={ingredient.id}
                     className={index % 2 === 1 ? "bg-bo-stripe" : "bg-bo-surface"}
@@ -144,7 +212,11 @@ export default function IngredientsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+            {visibleIngredients.length === 0 && (
+              <p className="p-6 text-sm text-bo-muted">No hay insumos que coincidan con la búsqueda.</p>
+            )}
+          </>
         )}
       </section>
     </div>

@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import ConfirmDialog from "../../../components/ConfirmDialog";
+import dynamic from "next/dynamic";
 import { deleteSupplier, updateRate, updateStatus } from "./api";
 import { CATEGORY_LABELS, STATUS_LABELS, type Supplier } from "./types";
+
+// Se difiere la carga: el diálogo solo se muestra tras pulsar eliminar, no al cargar la página.
+const ConfirmDialog = dynamic(
+  () => import("../../../components/ConfirmDialog"),
+);
 
 type SupplierRowProps = {
   supplier: Supplier;
@@ -276,15 +281,17 @@ export default function SupplierRow({
               </svg>
             </button>
           )}
-          <ConfirmDialog
-            open={confirmOpen}
-            title={`¿Eliminar a ${supplier.name}?`}
-            message="Esta acción borra el proveedor del directorio de forma permanente y no se puede deshacer. Si el proveedor solo dejó de trabajar con Brasaland, es mejor suspenderlo."
-            confirmLabel="Eliminar proveedor"
-            loading={savingAction === "delete"}
-            onConfirm={removeSupplier}
-            onCancel={() => setConfirmOpen(false)}
-          />
+          {confirmOpen && (
+            <ConfirmDialog
+              open={confirmOpen}
+              title={`¿Eliminar a ${supplier.name}?`}
+              message="Esta acción borra el proveedor del directorio de forma permanente y no se puede deshacer. Si el proveedor solo dejó de trabajar con Brasaland, es mejor suspenderlo."
+              confirmLabel="Eliminar proveedor"
+              loading={savingAction === "delete"}
+              onConfirm={removeSupplier}
+              onCancel={() => setConfirmOpen(false)}
+            />
+          )}
         </td>
       </tr>
       {error && (
