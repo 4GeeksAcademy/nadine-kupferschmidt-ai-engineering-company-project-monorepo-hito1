@@ -1,10 +1,13 @@
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.inmemory import InMemoryBackend
 
 from auth.models import MessageResponse
 from inventory.database import create_db_and_tables
@@ -24,6 +27,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Crea las tablas de inventario en Supabase al arrancar (solo para desarrollo; en producción se usarían migraciones)
     create_db_and_tables()
+    FastAPICache.init(InMemoryBackend(), prefix="brasaland-cache")
     yield
 
 
@@ -34,6 +38,25 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["*"],
 )
+
+timing_logger = logging.getLogger("api.timing")
+if not timing_logger.handlers:
+    timing_logger.addHandler(logging.StreamHandler())
+timing_logger.setLevel(logging.INFO)
+
+
+@app.middleware("http")
+async def timing_middleware(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration = (time.perf_counter() - start) * 1000  # ms
+
+    timing_logger.info(
+        f"{request.method} {request.url.path} → {response.status_code} | {duration:.1f}ms"
+    )
+    return response
+
+
 app.include_router(incidents_router)
 app.include_router(incident_manager_router)
 app.include_router(inventory_router)
