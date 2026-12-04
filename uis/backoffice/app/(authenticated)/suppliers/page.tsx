@@ -1,15 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SESSION_EXPIRED_MESSAGE } from "@/lib/api";
 import { getSuppliers } from "./api";
-import SupplierForm from "./SupplierForm";
 import SupplierFilters, {
   type SupplierFilterValues,
 } from "./SupplierFilters";
 import SupplierTable from "./SupplierTable";
 import type { Supplier } from "./types";
+
+// Se difiere la carga: el formulario no se ve al abrir la página, solo tras tocar "Registrar proveedor".
+const SupplierForm = dynamic(() => import("./SupplierForm"), {
+  loading: () => (
+    <p className="mb-6 text-sm text-bo-muted">Cargando formulario…</p>
+  ),
+});
 
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
