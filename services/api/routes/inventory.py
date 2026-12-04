@@ -1,13 +1,14 @@
 from typing import Any
 
 import anyio
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi_cache import FastAPICache
 from fastapi_cache.decorator import cache
 from sqlalchemy import func
 from sqlmodel import Session, select
 
 from auth.security import get_current_user
+from cache_keys import shared_key_builder
 from inventory.database import get_db
 from inventory.models import Ingredient, IngredientEntry, IngredientExit
 from inventory.schemas import (
@@ -45,22 +46,9 @@ def compute_stock(session: Session, ingredient_id: int) -> float:
     return float(total_entries) - float(total_exits)
 
 
-# No se usan args ni kwargs: incluyen la session de la base, que cambia en cada petición y nunca coincidiría.
-def inventory_key_builder(
-    func,
-    namespace: str = "",
-    *,
-    request: Request | None = None,
-    response: Any = None,
-    args: tuple = (),
-    kwargs: dict | None = None,
-) -> str:
-    return f"{namespace}:{func.__name__}:{request.url.query}"
-
-
 # El stock no depende del usuario, por eso la clave es compartida entre usuarios.
 @inventory_router.get("/products", response_model=list[IngredientRead])
-@cache(expire=30, namespace="inventory", key_builder=inventory_key_builder)
+@cache(expire=30, namespace="inventory", key_builder=shared_key_builder)
 def list_products(session: Session = Depends(get_db)) -> list[IngredientRead]:
     """Lista todos los ingredientes con su stock calculado.
     

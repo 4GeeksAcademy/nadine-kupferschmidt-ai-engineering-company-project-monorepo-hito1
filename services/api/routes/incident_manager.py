@@ -2,9 +2,13 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import anyio
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
+from fastapi_cache import FastAPICache
+from fastapi_cache.decorator import cache
 
+from cache_keys import shared_key_builder
 from database import incidents
 from models import (
     Incident,
@@ -82,7 +86,9 @@ def _count_by(items: list, field: str, allowed) -> dict[str, int]:
     return counts
 
 
+# El resumen no depende del usuario, por eso la clave es compartida.
 @router.get("/summary", response_model=IncidentSummary)
+@cache(expire=60, namespace="incidents", key_builder=shared_key_builder)
 def get_summary() -> IncidentSummary:
     items = incidents.all()
     return {
@@ -144,6 +150,7 @@ def create_incident(payload: IncidentCreate):
         "updated_at": now,
     }
     doc_id = incidents.insert(record)
+    anyio.from_thread.run(FastAPICache.clear, "incidents")
     return {"id": doc_id, **record}
 
 
@@ -175,4 +182,5 @@ def update_incident_status(incident_id: str, payload: IncidentStatusUpdate):
     now = _now()
     incidents.update({"status": new_status, "updated_at": now}, doc_ids=[incident["id"]])
     incident.update(status=new_status, updated_at=now)
+    anyio.from_thread.run(FastAPICache.clear, "incidents")
     return incident
