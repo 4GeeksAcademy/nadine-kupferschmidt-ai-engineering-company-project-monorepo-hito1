@@ -67,8 +67,10 @@ async function inventoryFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 // Lista todos los ingredientes con su stock actual.
+// La API cachea esta respuesta en el servidor y manda max-age al navegador;
+// "no-cache" obliga al navegador a revalidar siempre, para no mostrar stock viejo tras un movimiento.
 export function listIngredients(): Promise<Ingredient[]> {
-  return inventoryFetch<Ingredient[]>("/products");
+  return inventoryFetch<Ingredient[]>("/products", { cache: "no-cache" });
 }
 
 // Obtiene un ingrediente por su id.
