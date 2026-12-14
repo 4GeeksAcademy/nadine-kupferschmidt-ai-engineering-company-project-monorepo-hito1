@@ -1,0 +1,1989 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "brasaland/telemetry/event-schemas.json",
+  "title": "Brasaland — Esquemas de eventos de telemetría",
+  "description": "JSON Schema draft-07. Un evento es válido si cumple exactamente una de las definiciones por event_type. Ver docs/telemetry/telemetry-plan.md.",
+  "x-schemaVersion": "1.0.0",
+  "x-events": {
+    "inbound_order_created": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "location_id",
+        "country",
+        "product_id",
+        "product_category",
+        "quantity",
+        "unit",
+        "currency",
+        "order_id",
+        "supplier_name",
+        "unit_cost"
+      ],
+      "pii": false
+    },
+    "outbound_order_created": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "location_id",
+        "country",
+        "product_id",
+        "product_category",
+        "quantity",
+        "unit",
+        "currency",
+        "order_id",
+        "reason"
+      ],
+      "pii": false
+    },
+    "stock_waste_registered": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "location_id",
+        "country",
+        "product_id",
+        "product_category",
+        "quantity",
+        "unit",
+        "currency",
+        "order_id",
+        "reason"
+      ],
+      "pii": false
+    },
+    "stock_threshold_triggered": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "stream",
+      "throttle": "Debounce: como máximo 1 evento por `product_id` + `location_id` cada 15 minutos.",
+      "allowlist": [
+        "location_id",
+        "country",
+        "product_id",
+        "product_category",
+        "quantity",
+        "unit",
+        "currency",
+        "current_stock",
+        "min_threshold"
+      ],
+      "pii": false
+    },
+    "direct_stock_edit_rejected": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "attempt_type",
+        "http_method",
+        "http_status",
+        "product_id",
+        "product_category",
+        "country",
+        "location_id"
+      ],
+      "pii": false
+    },
+    "ingredient_price_variance_detected": {
+      "class": "mandatory",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "stream",
+      "throttle": "Debounce: como máximo 1 evento por `product_id` + `supplier_name` cada 24 horas.",
+      "allowlist": [
+        "location_id",
+        "country",
+        "product_id",
+        "product_category",
+        "quantity",
+        "unit",
+        "currency",
+        "supplier_name",
+        "unit_cost",
+        "reference_unit_cost",
+        "variance_pct"
+      ],
+      "pii": false
+    },
+    "order_validation_failed": {
+      "class": "identified",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "order_type",
+        "failure_reason",
+        "http_status",
+        "product_id",
+        "location_id",
+        "requested_quantity",
+        "available_stock"
+      ],
+      "pii": false
+    },
+    "product_created": {
+      "class": "identified",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "product_id",
+        "product_category",
+        "unit",
+        "country"
+      ],
+      "pii": false
+    },
+    "product_validation_failed": {
+      "class": "identified",
+      "category": "Negocio / Inventario",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "failure_reason",
+        "field_name",
+        "http_status"
+      ],
+      "pii": false
+    },
+    "order_form_abandoned": {
+      "class": "identified",
+      "category": "Navegación / Inventario",
+      "emitter": "frontend",
+      "delivery": "batch",
+      "throttle": "Como máximo 1 evento por visita al formulario.",
+      "allowlist": [
+        "order_type",
+        "fields_completed",
+        "last_field",
+        "time_on_form_ms"
+      ],
+      "pii": false
+    },
+    "outbound_overstock_warning_shown": {
+      "class": "identified",
+      "category": "Negocio / Inventario",
+      "emitter": "frontend",
+      "delivery": "batch",
+      "throttle": "Como máximo 1 evento por formulario y producto (aunque el aviso aparezca y desaparezca varias veces).",
+      "allowlist": [
+        "product_id",
+        "location_id",
+        "requested_quantity",
+        "available_stock"
+      ],
+      "pii": false
+    },
+    "login_succeeded": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "auth_method"
+      ],
+      "pii": false
+    },
+    "login_failed": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "backend",
+      "delivery": "stream",
+      "throttle": null,
+      "allowlist": [
+        "failure_reason",
+        "email_hash"
+      ],
+      "pii": true
+    },
+    "session_expired": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "frontend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "route",
+        "had_unsaved_form"
+      ],
+      "pii": false
+    },
+    "password_reset_requested": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "channel"
+      ],
+      "pii": false
+    },
+    "password_reset_failed": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "failure_reason",
+        "http_status"
+      ],
+      "pii": false
+    },
+    "access_denied": {
+      "class": "identified",
+      "category": "Autenticación",
+      "emitter": "backend",
+      "delivery": "stream",
+      "throttle": null,
+      "allowlist": [
+        "action",
+        "http_status"
+      ],
+      "pii": false
+    },
+    "api_latency_recorded": {
+      "class": "identified",
+      "category": "Rendimiento",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": "Muestreo: 10% de las respuestas 2xx rápidas; 100% si tarda más de 1000 ms o si el status es 4xx/5xx.",
+      "allowlist": [
+        "http_method",
+        "route",
+        "http_status",
+        "duration_ms",
+        "cache_hit"
+      ],
+      "pii": false
+    },
+    "page_load_recorded": {
+      "class": "identified",
+      "category": "Rendimiento",
+      "emitter": "frontend",
+      "delivery": "batch",
+      "throttle": "Muestreo: 50% de las cargas.",
+      "allowlist": [
+        "route",
+        "lcp_ms",
+        "ttfb_ms"
+      ],
+      "pii": false
+    },
+    "api_error_raised": {
+      "class": "identified",
+      "category": "Errores",
+      "emitter": "backend",
+      "delivery": "stream",
+      "throttle": "Debounce: como máximo 1 evento por `route` + `error_type` cada 5 minutos, con `occurrences` acumuladas.",
+      "allowlist": [
+        "http_method",
+        "route",
+        "error_type",
+        "occurrences"
+      ],
+      "pii": false
+    },
+    "frontend_error_caught": {
+      "class": "identified",
+      "category": "Errores",
+      "emitter": "frontend",
+      "delivery": "stream",
+      "throttle": "Debounce: como máximo 1 evento por `route` + `error_kind` + `error_name` por sesión cada 5 minutos.",
+      "allowlist": [
+        "route",
+        "error_kind",
+        "error_name"
+      ],
+      "pii": false
+    },
+    "section_viewed": {
+      "class": "identified",
+      "category": "Navegación",
+      "emitter": "frontend",
+      "delivery": "batch",
+      "throttle": "Debounce: si recarga la misma sección dentro de 30 segundos, no se repite.",
+      "allowlist": [
+        "section",
+        "previous_section"
+      ],
+      "pii": false
+    },
+    "supplier_rate_updated": {
+      "class": "identified",
+      "category": "Proveedores",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "supplier_id",
+        "country",
+        "currency",
+        "previous_rate",
+        "new_rate"
+      ],
+      "pii": false
+    },
+    "incident_created": {
+      "class": "identified",
+      "category": "Incidencias",
+      "emitter": "backend",
+      "delivery": "batch",
+      "throttle": null,
+      "allowlist": [
+        "incident_id"
+      ],
+      "pii": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/inbound_order_created"
+    },
+    {
+      "$ref": "#/definitions/outbound_order_created"
+    },
+    {
+      "$ref": "#/definitions/stock_waste_registered"
+    },
+    {
+      "$ref": "#/definitions/stock_threshold_triggered"
+    },
+    {
+      "$ref": "#/definitions/direct_stock_edit_rejected"
+    },
+    {
+      "$ref": "#/definitions/ingredient_price_variance_detected"
+    },
+    {
+      "$ref": "#/definitions/order_validation_failed"
+    },
+    {
+      "$ref": "#/definitions/product_created"
+    },
+    {
+      "$ref": "#/definitions/product_validation_failed"
+    },
+    {
+      "$ref": "#/definitions/order_form_abandoned"
+    },
+    {
+      "$ref": "#/definitions/outbound_overstock_warning_shown"
+    },
+    {
+      "$ref": "#/definitions/login_succeeded"
+    },
+    {
+      "$ref": "#/definitions/login_failed"
+    },
+    {
+      "$ref": "#/definitions/session_expired"
+    },
+    {
+      "$ref": "#/definitions/password_reset_requested"
+    },
+    {
+      "$ref": "#/definitions/password_reset_failed"
+    },
+    {
+      "$ref": "#/definitions/access_denied"
+    },
+    {
+      "$ref": "#/definitions/api_latency_recorded"
+    },
+    {
+      "$ref": "#/definitions/page_load_recorded"
+    },
+    {
+      "$ref": "#/definitions/api_error_raised"
+    },
+    {
+      "$ref": "#/definitions/frontend_error_caught"
+    },
+    {
+      "$ref": "#/definitions/section_viewed"
+    },
+    {
+      "$ref": "#/definitions/supplier_rate_updated"
+    },
+    {
+      "$ref": "#/definitions/incident_created"
+    }
+  ],
+  "definitions": {
+    "eventEnvelope": {
+      "type": "object",
+      "description": "Envelope estándar de Brasaland. Todo evento tiene exactamente estos 8 campos.",
+      "required": [
+        "eventId",
+        "timestamp",
+        "sessionId",
+        "userId",
+        "event_type",
+        "schemaVersion",
+        "requestId",
+        "properties"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "UUID v4 único por evento. Sirve para descartar duplicados."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Momento del hecho en ISO 8601 UTC, ej. 2026-12-14T20:15:03.120Z."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "UUID de la sesión del navegador (header X-Session-Id). 'server' si no hay navegador."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "user_uuid del operador autenticado, o 'anonymous'. Nunca email ni nombre."
+        },
+        "event_type": {
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)+$",
+          "description": "Taxonomía entidad_acción en snake_case."
+        },
+        "schemaVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Versión del esquema del evento, ej. 1.0.0."
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "UUID de la petición (header X-Request-Id). Une frontend, API y logs."
+        },
+        "properties": {
+          "type": "object",
+          "description": "Datos propios del evento. Solo claves del allowlist."
+        }
+      },
+      "additionalProperties": false
+    },
+    "inbound_order_created": {
+      "description": "Un local registra la llegada de mercancía de un proveedor. Se emite después de que create_inbound_order guarda el IngredientEntry (respuesta 2xx).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "inbound_order_created"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad del movimiento, en la unidad del producto."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "order_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID de la orden creada (IngredientEntry.id o IngredientExit.id)."
+                },
+                "supplier_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "Nombre del proveedor (empresa, no persona). En el código: IngredientEntry.supplier_name."
+                },
+                "unit_cost": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Costo por unidad en la moneda del local. Campo nuevo que hay que agregar a la orden de entrada (ver precondiciones)."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "location_id",
+                "country",
+                "product_id",
+                "product_category",
+                "quantity",
+                "unit",
+                "currency",
+                "order_id",
+                "supplier_name",
+                "unit_cost"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "outbound_order_created": {
+      "description": "Un local registra consumo de ingredientes para preparar platos. Se emite después de guardar un IngredientExit con reason = consumption. Si la salida es merma, no se emite este evento sino stock_waste_registered (así el consumo no se cuenta dos veces).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "outbound_order_created"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad del movimiento, en la unidad del producto."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "order_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID de la orden creada (IngredientEntry.id o IngredientExit.id)."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "consumption"
+                  ],
+                  "description": "Motivo de la salida. En este evento siempre vale consumption."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "location_id",
+                "country",
+                "product_id",
+                "product_category",
+                "quantity",
+                "unit",
+                "currency",
+                "order_id",
+                "reason"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "stock_waste_registered": {
+      "description": "Un local registra merma. Se emite después de guardar un IngredientExit con reason = waste.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "stock_waste_registered"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad del movimiento, en la unidad del producto."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "order_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID de la orden creada (IngredientEntry.id o IngredientExit.id)."
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "expired",
+                    "kitchen_error",
+                    "theft_suspected"
+                  ],
+                  "description": "Motivo de la merma. Campo nuevo waste_reason en el formulario y en IngredientExit (ver precondiciones)."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "location_id",
+                "country",
+                "product_id",
+                "product_category",
+                "quantity",
+                "unit",
+                "currency",
+                "order_id",
+                "reason"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "stock_threshold_triggered": {
+      "description": "Después de guardar una salida (consumo o merma), el stock de ese producto en ese local pasa de estar en el mínimo o por encima a quedar por debajo. Solo se emite en el cruce, no mientras siga por debajo.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "stock_threshold_triggered"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad del movimiento, en la unidad del producto."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "current_stock": {
+                  "type": "number",
+                  "description": "Stock del producto en el local después de la salida."
+                },
+                "min_threshold": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Mínimo configurado. Valor inicial por unidad: kg 10, litro 5, unidad 50."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "location_id",
+                "country",
+                "product_id",
+                "product_category",
+                "quantity",
+                "unit",
+                "currency",
+                "current_stock",
+                "min_threshold"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "direct_stock_edit_rejected": {
+      "description": "Alguien intenta cambiar el stock por fuera de una orden y la API lo rechaza: (a) PUT, PATCH o DELETE sobre /inventory/products o /inventory/products/{ingredient_id} (la API responde 405), o (b) POST /inventory/products con un campo stock, current_stock o quantity en el cuerpo (se rechaza con 422).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "direct_stock_edit_rejected"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "attempt_type": {
+                  "type": "string",
+                  "enum": [
+                    "method_not_allowed",
+                    "stock_field_in_body"
+                  ],
+                  "description": "Cómo se intentó editar el stock."
+                },
+                "http_method": {
+                  "type": "string",
+                  "enum": [
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE"
+                  ],
+                  "description": "Método HTTP del intento."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Código con el que se rechazó (405 o 422)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente si viene en la URL. No existe en el caso (b)."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local, si el frontend lo envía. Hoy la edición de producto no tiene local."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "attempt_type",
+                "http_method",
+                "http_status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "ingredient_price_variance_detected": {
+      "description": "Al guardar una orden de entrada, su unit_cost difiere más de 10% (en más o en menos) del promedio de las últimas 5 entradas del mismo producto y el mismo proveedor. Si hay menos de 3 entradas previas, no se evalúa.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "ingredient_price_variance_detected"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad del movimiento, en la unidad del producto."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "supplier_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "Proveedor de la entrada."
+                },
+                "unit_cost": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Costo por unidad de esta entrada."
+                },
+                "reference_unit_cost": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Promedio de unit_cost de las últimas 5 entradas (misma moneda)."
+                },
+                "variance_pct": {
+                  "type": "number",
+                  "description": "Variación en %: (unit_cost − reference_unit_cost) / reference_unit_cost × 100. Positivo = subió."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "location_id",
+                "country",
+                "product_id",
+                "product_category",
+                "quantity",
+                "unit",
+                "currency",
+                "supplier_name",
+                "unit_cost",
+                "reference_unit_cost",
+                "variance_pct"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "order_validation_failed": {
+      "description": "La API rechaza una orden de entrada o salida (400, 404 o 422).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "order_validation_failed"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "order_type": {
+                  "type": "string",
+                  "enum": [
+                    "inbound",
+                    "outbound"
+                  ],
+                  "description": "Tipo de orden."
+                },
+                "failure_reason": {
+                  "type": "string",
+                  "enum": [
+                    "insufficient_stock",
+                    "ingredient_not_found",
+                    "invalid_quantity",
+                    "invalid_location",
+                    "missing_supplier",
+                    "invalid_reason",
+                    "other"
+                  ],
+                  "description": "Motivo normalizado del rechazo."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Código HTTP de la respuesta."
+                },
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "requested_quantity": {
+                  "type": "number",
+                  "description": "Cantidad pedida (solo si es un número)."
+                },
+                "available_stock": {
+                  "type": "number",
+                  "description": "Stock disponible (solo para insufficient_stock)."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "order_type",
+                "failure_reason",
+                "http_status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "product_created": {
+      "description": "Se crea un ingrediente nuevo (respuesta 2xx de create_product).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "product_created"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "product_category": {
+                  "type": "string",
+                  "enum": [
+                    "meat",
+                    "produce",
+                    "sauce",
+                    "beverage",
+                    "packaging",
+                    "cleaning"
+                  ],
+                  "description": "Categoría del ingrediente. En el código: Ingredient.category."
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "litro",
+                    "unidad"
+                  ],
+                  "description": "Unidad de medida. En el código: Ingredient.unit."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del local. Se toma de Ingredient.country (los locales no tienen país propio todavía)."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "product_id",
+                "product_category",
+                "unit",
+                "country"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "product_validation_failed": {
+      "description": "POST /inventory/products se rechaza por SKU duplicado (409) o por datos inválidos (422), excepto el caso de campo de stock (eso es direct_stock_edit_rejected).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "product_validation_failed"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "failure_reason": {
+                  "type": "string",
+                  "enum": [
+                    "duplicate_sku",
+                    "invalid_field"
+                  ],
+                  "description": "Motivo del rechazo."
+                },
+                "field_name": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "sku",
+                    "unit",
+                    "category",
+                    "country"
+                  ],
+                  "description": "Campo que falló (solo para invalid_field). Nunca el valor."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Código HTTP de la respuesta."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "failure_reason",
+                "http_status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "order_form_abandoned": {
+      "description": "El operador escribió algo en el formulario de entrada o salida y salió de la página (o cerró la pestaña) sin enviarlo.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "order_form_abandoned"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "order_type": {
+                  "type": "string",
+                  "enum": [
+                    "inbound",
+                    "outbound"
+                  ],
+                  "description": "Formulario abandonado."
+                },
+                "fields_completed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Cantidad de campos con algún valor."
+                },
+                "last_field": {
+                  "type": "string",
+                  "enum": [
+                    "ingredient",
+                    "quantity",
+                    "location",
+                    "supplier",
+                    "reason",
+                    "waste_reason",
+                    "unit_cost"
+                  ],
+                  "description": "Último campo que tocó (solo el nombre, nunca el valor)."
+                },
+                "time_on_form_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Tiempo desde que abrió el formulario."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "order_type",
+                "fields_completed",
+                "time_on_form_ms"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "outbound_overstock_warning_shown": {
+      "description": "El formulario de salida muestra el aviso de cantidad mayor al stock (overStockMessage).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "outbound_overstock_warning_shown"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "product_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "ID del ingrediente. En el código: ingredient_id / Ingredient.id."
+                },
+                "location_id": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 14,
+                  "description": "Local donde ocurrió el movimiento (1 a 14). En el código: location_id."
+                },
+                "requested_quantity": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Cantidad escrita."
+                },
+                "available_stock": {
+                  "type": "number",
+                  "description": "Stock que mostraba la pantalla."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "product_id",
+                "location_id",
+                "requested_quantity",
+                "available_stock"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "login_succeeded": {
+      "description": "POST /auth/login devuelve un token.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "login_succeeded"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "auth_method": {
+                  "type": "string",
+                  "enum": [
+                    "password"
+                  ],
+                  "description": "Método usado. Hoy solo password."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "auth_method"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "login_failed": {
+      "description": "POST /auth/login responde 401.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "login_failed"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "failure_reason": {
+                  "type": "string",
+                  "enum": [
+                    "invalid_credentials",
+                    "inactive_user"
+                  ],
+                  "description": "Motivo interno (al usuario se le sigue mostrando el mismo mensaje genérico)."
+                },
+                "email_hash": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$",
+                  "description": "HMAC-SHA256 del email en minúsculas con una clave secreta del servidor. Permite contar intentos por cuenta sin guardar el email."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "failure_reason",
+                "email_hash"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "session_expired": {
+      "description": "apiFetch recibe un 401 de una ruta protegida (token vencido o inválido) y redirige a /login.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "session_expired"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Plantilla de la página donde estaba el usuario."
+                },
+                "had_unsaved_form": {
+                  "type": "boolean",
+                  "description": "Si había un formulario con datos sin enviar."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "route",
+                "had_unsaved_form"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "password_reset_requested": {
+      "description": "Llega una petición válida a POST /auth/forgot-password (respuesta 200).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "password_reset_requested"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "email"
+                  ],
+                  "description": "Canal de envío del enlace."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "channel"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "password_reset_failed": {
+      "description": "POST /auth/reset-password responde 400 (enlace inválido, vencido o usado) o 422 (contraseña corta).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "password_reset_failed"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "failure_reason": {
+                  "type": "string",
+                  "enum": [
+                    "invalid_or_expired_link",
+                    "password_too_short"
+                  ],
+                  "description": "Motivo del rechazo."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Código HTTP de la respuesta."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "failure_reason",
+                "http_status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "access_denied": {
+      "description": "La API responde 403 en /users/{user_id} (modificar o borrar a otro usuario, o cambiar roles sin ser administrador).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "access_denied"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "update_user",
+                    "change_role",
+                    "delete_user"
+                  ],
+                  "description": "Acción bloqueada."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Siempre 403."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "action",
+                "http_status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "api_latency_recorded": {
+      "description": "Termina una petición HTTP a la API.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "api_latency_recorded"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "http_method": {
+                  "type": "string",
+                  "enum": [
+                    "GET",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE"
+                  ],
+                  "description": "Método."
+                },
+                "route": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Ruta como plantilla, sin IDs reales (ej. /inventory/products/{ingredient_id})."
+                },
+                "http_status": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 599,
+                  "description": "Código HTTP de la respuesta."
+                },
+                "duration_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Duración total en ms."
+                },
+                "cache_hit": {
+                  "type": "boolean",
+                  "description": "Solo en rutas con @cache: si la respuesta vino de caché."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "http_method",
+                "route",
+                "http_status",
+                "duration_ms"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "page_load_recorded": {
+      "description": "Una página del backoffice termina de cargar (métrica LCP disponible).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "page_load_recorded"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Ruta como plantilla, sin IDs reales (ej. /inventory/products/{ingredient_id})."
+                },
+                "lcp_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Largest Contentful Paint en ms."
+                },
+                "ttfb_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Tiempo hasta el primer byte en ms."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "route",
+                "lcp_ms"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "api_error_raised": {
+      "description": "La API responde 500 por un error no controlado.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "api_error_raised"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "http_method": {
+                  "type": "string",
+                  "enum": [
+                    "GET",
+                    "POST",
+                    "PUT",
+                    "PATCH",
+                    "DELETE"
+                  ],
+                  "description": "Método."
+                },
+                "route": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Ruta como plantilla, sin IDs reales (ej. /inventory/products/{ingredient_id})."
+                },
+                "error_type": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Nombre de la clase de la excepción (ej. OperationalError)."
+                },
+                "occurrences": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Veces que ocurrió en la ventana de debounce."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "http_method",
+                "route",
+                "error_type",
+                "occurrences"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "frontend_error_caught": {
+      "description": "Ocurre un error en el navegador: una pantalla que se rompe, una promesa sin catch o un fallo de red en apiFetch.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "frontend_error_caught"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "route": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "Ruta como plantilla, sin IDs reales (ej. /inventory/products/{ingredient_id})."
+                },
+                "error_kind": {
+                  "type": "string",
+                  "enum": [
+                    "render_error",
+                    "unhandled_rejection",
+                    "network_error"
+                  ],
+                  "description": "Tipo de error."
+                },
+                "error_name": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Nombre del error (ej. TypeError). Nunca el mensaje."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "route",
+                "error_kind",
+                "error_name"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "section_viewed": {
+      "description": "El operador entra a una sección del backoffice.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "section_viewed"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "inventory_products",
+                    "inventory_orders",
+                    "inventory_inbound",
+                    "inventory_outbound",
+                    "suppliers",
+                    "incidents_analysis",
+                    "incidents_manager",
+                    "incidents_new",
+                    "incidents_summary",
+                    "account_profile",
+                    "account_change_password"
+                  ],
+                  "description": "Sección visitada."
+                },
+                "previous_section": {
+                  "type": "string",
+                  "enum": [
+                    "home",
+                    "inventory_products",
+                    "inventory_orders",
+                    "inventory_inbound",
+                    "inventory_outbound",
+                    "suppliers",
+                    "incidents_analysis",
+                    "incidents_manager",
+                    "incidents_new",
+                    "incidents_summary",
+                    "account_profile",
+                    "account_change_password"
+                  ],
+                  "description": "Sección anterior en la misma sesión."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "section"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "supplier_rate_updated": {
+      "description": "Se actualiza la tarifa de un proveedor (PATCH /suppliers/{id}/rate con éxito).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "supplier_rate_updated"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "supplier_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "ID del proveedor en TinyDB."
+                },
+                "country": {
+                  "type": "string",
+                  "enum": [
+                    "CO",
+                    "US"
+                  ],
+                  "description": "País del proveedor normalizado: Colombia → CO, USA → US."
+                },
+                "currency": {
+                  "type": "string",
+                  "enum": [
+                    "COP",
+                    "USD"
+                  ],
+                  "description": "Moneda del local: CO → COP, US → USD. No se convierte nada."
+                },
+                "previous_rate": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Tarifa anterior (rate_per_unit)."
+                },
+                "new_rate": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "Tarifa nueva."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "supplier_id",
+                "country",
+                "currency",
+                "previous_rate",
+                "new_rate"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "incident_created": {
+      "description": "Se registra una incidencia nueva en el gestor de incidencias (respuesta 2xx).",
+      "allOf": [
+        {
+          "$ref": "#/definitions/eventEnvelope"
+        },
+        {
+          "properties": {
+            "event_type": {
+              "const": "incident_created"
+            },
+            "schemaVersion": {
+              "const": "1.0.0"
+            },
+            "properties": {
+              "type": "object",
+              "properties": {
+                "incident_id": {
+                  "type": [
+                    "string",
+                    "integer"
+                  ],
+                  "description": "ID de la incidencia creada, con el mismo tipo que use el modelo de incidencias."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "incident_id"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}
