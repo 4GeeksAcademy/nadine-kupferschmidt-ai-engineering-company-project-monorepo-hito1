@@ -26,6 +26,11 @@ inventory_router = APIRouter(prefix="/inventory", tags=["inventory"])
 # Mismos valores que STOCK_THRESHOLDS.low en uis/backoffice/app/(authenticated)/inventory/constants.ts.
 STOCK_MIN_THRESHOLDS: dict[str, float] = {"kg": 10, "litro": 5, "unidad": 50}
 
+# Definición de ingredient_price_variance_detected (docs/telemetry/telemetry-plan.md, evento 6).
+PRICE_VARIANCE_THRESHOLD_PCT = 10
+PRICE_VARIANCE_REFERENCE_SIZE = 5
+PRICE_VARIANCE_MIN_HISTORY = 3
+
 
 def compute_stock(session: Session, ingredient_id: int) -> float:
     """Calcula el stock disponible de un ingrediente.
@@ -66,6 +71,31 @@ def compute_stock_by_location(
     total_exits = session.exec(stmt_exits).one()
 
     return float(total_entries) - float(total_exits)
+
+
+def compute_reference_unit_cost(
+    session: Session, ingredient_id: int, supplier_name: str
+) -> float | None:
+    """Promedio de unit_cost de las últimas entradas previas del mismo ingrediente y proveedor.
+
+    Solo cuenta entradas con costo positivo. Retorna None si hay menos de
+    PRICE_VARIANCE_MIN_HISTORY entradas, para no evaluar la variación.
+    """
+    stmt = (
+        select(IngredientEntry.unit_cost)
+        .where(
+            IngredientEntry.ingredient_id == ingredient_id,
+            IngredientEntry.supplier_name == supplier_name,
+            IngredientEntry.unit_cost.is_not(None),
+            IngredientEntry.unit_cost > 0,
+        )
+        .order_by(IngredientEntry.created_at.desc(), IngredientEntry.id.desc())
+        .limit(PRICE_VARIANCE_REFERENCE_SIZE)
+    )
+    costs = session.exec(stmt).all()
+    if len(costs) < PRICE_VARIANCE_MIN_HISTORY:
+        return None
+    return sum(costs) / len(costs)
 
 
 # El stock no depende del usuario, por eso la clave es compartida entre usuarios.
@@ -212,6 +242,19 @@ def create_inbound_order(
             detail=f"Ingrediente con ID {data.ingredient_id} no encontrado.",
         )
 
+    # Calcular la referencia antes de guardar la entrada nueva
+    reference_unit_cost = compute_reference_unit_cost(
+        session, data.ingredient_id, data.supplier_name
+    )
+    variance_pct: float | None = None
+    price_variance_detected = False
+    if reference_unit_cost is not None:
+        raw_variance_pct = (
+            (data.unit_cost - reference_unit_cost) / reference_unit_cost * 100
+        )
+        variance_pct = round(raw_variance_pct, 2)
+        price_variance_detected = abs(raw_variance_pct) > PRICE_VARIANCE_THRESHOLD_PCT
+
     # Crear entrada
     entry = IngredientEntry(
         ingredient_id=data.ingredient_id,
@@ -235,6 +278,9 @@ def create_inbound_order(
         created_at=entry.created_at,
         user_uuid=entry.user_uuid,
         unit_cost=entry.unit_cost,
+        reference_unit_cost=reference_unit_cost,
+        variance_pct=variance_pct,
+        price_variance_detected=price_variance_detected,
     )
 
 

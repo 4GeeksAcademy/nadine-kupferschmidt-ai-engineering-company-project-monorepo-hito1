@@ -58,6 +58,9 @@ class IngredientEntryRead(BaseModel):
     created_at: datetime
     user_uuid: str
     unit_cost: float | None = None
+    reference_unit_cost: float | None = None
+    variance_pct: float | None = None
+    price_variance_detected: bool = False
 
 
 # ============================================================================
