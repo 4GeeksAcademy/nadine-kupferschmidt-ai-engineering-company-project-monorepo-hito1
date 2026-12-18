@@ -23,6 +23,9 @@ from inventory.schemas import (
 
 inventory_router = APIRouter(prefix="/inventory", tags=["inventory"])
 
+# Mismos valores que STOCK_THRESHOLDS.low en uis/backoffice/app/(authenticated)/inventory/constants.ts.
+STOCK_MIN_THRESHOLDS: dict[str, float] = {"kg": 10, "litro": 5, "unidad": 50}
+
 
 def compute_stock(session: Session, ingredient_id: int) -> float:
     """Calcula el stock disponible de un ingrediente.
@@ -40,6 +43,25 @@ def compute_stock(session: Session, ingredient_id: int) -> float:
     # Suma de salidas para este ingrediente
     stmt_exits = select(func.coalesce(func.sum(IngredientExit.quantity), 0)).where(
         IngredientExit.ingredient_id == ingredient_id
+    )
+    total_exits = session.exec(stmt_exits).one()
+
+    return float(total_entries) - float(total_exits)
+
+
+def compute_stock_by_location(
+    session: Session, ingredient_id: int, location_id: int
+) -> float:
+    """Calcula el stock de un ingrediente solo en un local: entradas - salidas de ese local."""
+    stmt_entries = select(func.coalesce(func.sum(IngredientEntry.quantity), 0)).where(
+        IngredientEntry.ingredient_id == ingredient_id,
+        IngredientEntry.location_id == location_id,
+    )
+    total_entries = session.exec(stmt_entries).one()
+
+    stmt_exits = select(func.coalesce(func.sum(IngredientExit.quantity), 0)).where(
+        IngredientExit.ingredient_id == ingredient_id,
+        IngredientExit.location_id == location_id,
     )
     total_exits = session.exec(stmt_exits).one()
 
@@ -253,6 +275,8 @@ def create_outbound_order(
             ),
         )
 
+    stock_before = compute_stock_by_location(session, data.ingredient_id, data.location_id)
+
     # Crear salida
     exit_record = IngredientExit(
         ingredient_id=data.ingredient_id,
@@ -267,6 +291,10 @@ def create_outbound_order(
     session.refresh(exit_record)
     anyio.from_thread.run(FastAPICache.clear, "inventory")
 
+    stock_after = compute_stock_by_location(session, data.ingredient_id, data.location_id)
+    min_threshold = STOCK_MIN_THRESHOLDS[ingredient.unit]
+    threshold_triggered = stock_before > min_threshold and stock_after <= min_threshold
+
     return IngredientExitRead(
         id=exit_record.id,
         ingredient_id=exit_record.ingredient_id,
@@ -276,6 +304,9 @@ def create_outbound_order(
         created_at=exit_record.created_at,
         user_uuid=exit_record.user_uuid,
         waste_reason=exit_record.waste_reason,
+        stock_after=stock_after,
+        min_threshold=min_threshold,
+        threshold_triggered=threshold_triggered,
     )
 
 

@@ -94,6 +94,9 @@ class IngredientExitRead(BaseModel):
     created_at: datetime
     user_uuid: str
     waste_reason: str | None = None
+    stock_after: float
+    min_threshold: float
+    threshold_triggered: bool
 
 
 # ============================================================================
