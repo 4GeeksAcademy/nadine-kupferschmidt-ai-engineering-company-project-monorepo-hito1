@@ -8,4 +8,4 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 
-TELEMETRY_ENDPOINT = os.getenv("TELEMETRY_ENDPOINT", "http://localhost:8000/telemetry/events")
+TELEMETRY_ENDPOINT = os.getenv("TELEMETRY_ENDPOINT")
