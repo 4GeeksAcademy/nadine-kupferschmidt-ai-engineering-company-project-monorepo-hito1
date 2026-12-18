@@ -2,12 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { clearToken } from "@/lib/auth";
+import { endTelemetrySession, setTelemetryUser } from "@/services/telemetry";
 
 export default function LogoutButton() {
   const router = useRouter();
 
   function handleLogout() {
     clearToken();
+    setTelemetryUser(null);
+    endTelemetrySession();
     router.replace("/login");
   }
 
