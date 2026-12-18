@@ -80,3 +80,24 @@ export function reportFrontendError(
     error_name: errorName,
   });
 }
+
+export const PRICE_VARIANCE_THROTTLE_MS = 24 * 60 * 60 * 1000;
+export const STOCK_THRESHOLD_THROTTLE_MS = 15 * 60 * 1000;
+
+const THROTTLE_STORAGE_PREFIX = "brasaland_telemetry_throttle:";
+
+/** Devuelve true y guarda la marca si la clave no se envió dentro de windowMs. Si localStorage falla, deja pasar el evento. */
+export function claimThrottle(key: string, windowMs: number): boolean {
+  if (typeof window === "undefined") return false;
+  const storageKey = THROTTLE_STORAGE_PREFIX + key;
+  try {
+    const last = Number(window.localStorage.getItem(storageKey));
+    const now = Date.now();
+    if (last && now - last < windowMs) return false;
+    window.localStorage.setItem(storageKey, String(now));
+    return true;
+  } catch {
+    return true;
+  }
+}
+

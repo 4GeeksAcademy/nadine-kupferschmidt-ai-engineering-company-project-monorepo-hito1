@@ -5,11 +5,17 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { createIngredientEntry, listIngredients } from "@/lib/inventory";
 import type { Ingredient } from "@/types/inventory";
+import { track } from "@/services/telemetry";
+import {
+  PRICE_VARIANCE_THROTTLE_MS,
+  claimThrottle,
+} from "@/services/telemetry-frontend";
 import {
   LOCATION_IDS,
   UNIT_LABELS,
   formatLocation,
   formatQuantity,
+  getLocationCountry,
   getLocationCurrency,
   getLocationLabel,
 } from "../../constants";
@@ -85,13 +91,45 @@ export default function InboundOrderForm() {
 
     setSaving(true);
     try {
-      await createIngredientEntry({
+      const entry = await createIngredientEntry({
         ingredient_id: selected.id,
         quantity: quantityValue,
         supplier_name: supplierValue,
         location_id: locationValue,
         unit_cost: unitCostValue,
       });
+      const base = {
+        location_id: locationValue,
+        country: getLocationCountry(locationValue),
+        product_id: selected.id,
+        product_category: selected.category,
+        quantity: quantityValue,
+        unit: selected.unit,
+        currency: getLocationCurrency(locationValue),
+      };
+      track("inbound_order_created", {
+        ...base,
+        order_id: entry.id,
+        supplier_name: supplierValue,
+        unit_cost: unitCostValue,
+      });
+      if (
+        entry.price_variance_detected &&
+        entry.reference_unit_cost !== null &&
+        entry.variance_pct !== null &&
+        claimThrottle(
+          `ingredient_price_variance_detected:${selected.id}:${supplierValue}`,
+          PRICE_VARIANCE_THROTTLE_MS,
+        )
+      ) {
+        track("ingredient_price_variance_detected", {
+          ...base,
+          supplier_name: supplierValue,
+          unit_cost: unitCostValue,
+          reference_unit_cost: entry.reference_unit_cost,
+          variance_pct: entry.variance_pct,
+        });
+      }
       setSuccess({
         quantityText: formatQuantity(quantityValue, selected.unit),
         ingredientName: selected.name,

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   InventoryApiError,
@@ -17,10 +17,17 @@ import {
   WASTE_REASON_LABELS,
   formatLocation,
   formatQuantity,
+  getLocationCountry,
+  getLocationCurrency,
   getLocationLabel,
   getStockLevel,
 } from "../../constants";
 import StockIndicator from "../../StockIndicator";
+import { track } from "@/services/telemetry";
+import {
+  STOCK_THRESHOLD_THROTTLE_MS,
+  claimThrottle,
+} from "@/services/telemetry-frontend";
 
 type StockState = {
   id: number;
@@ -113,6 +120,22 @@ export default function OutboundOrderForm() {
       ? `La cantidad supera el stock disponible (${formatQuantity(availableStock, selected.unit)}). El sistema va a rechazar esta salida.`
       : "";
 
+  // Un aviso por producto y por formulario, aunque reaparezca al cambiar la cantidad.
+  const warnedProductsRef = useRef(new Set<number>());
+  useEffect(() => {
+    if (!overStockMessage || selectedId === null || !locationId || availableStock === undefined) {
+      return;
+    }
+    if (warnedProductsRef.current.has(selectedId)) return;
+    warnedProductsRef.current.add(selectedId);
+    track("outbound_overstock_warning_shown", {
+      product_id: selectedId,
+      location_id: Number(locationId),
+      requested_quantity: quantityNumber,
+      available_stock: availableStock,
+    });
+  }, [overStockMessage, selectedId, locationId, quantityNumber, availableStock]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setQuantityError("");
@@ -126,7 +149,7 @@ export default function OutboundOrderForm() {
 
     setSaving(true);
     try {
-      await createIngredientExit({
+      const exit = await createIngredientExit({
         ingredient_id: selectedId,
         quantity: quantityNumber,
         reason: reasonValue,
@@ -134,6 +157,42 @@ export default function OutboundOrderForm() {
         // Solo las mermas llevan razón; en consumos no se envía el campo.
         ...(reasonValue === "waste" ? { waste_reason: wasteReason as WasteReason } : {}),
       });
+      const base = {
+        location_id: locationValue,
+        country: getLocationCountry(locationValue),
+        product_id: selectedId,
+        product_category: selected.category,
+        quantity: quantityNumber,
+        unit: selected.unit,
+        currency: getLocationCurrency(locationValue),
+      };
+      // Una merma emite solo stock_waste_registered; un consumo, solo outbound_order_created.
+      if (exit.reason === "waste" && exit.waste_reason) {
+        track("stock_waste_registered", {
+          ...base,
+          order_id: exit.id,
+          reason: exit.waste_reason,
+        });
+      } else if (exit.reason === "consumption") {
+        track("outbound_order_created", {
+          ...base,
+          order_id: exit.id,
+          reason: "consumption",
+        });
+      }
+      if (
+        exit.threshold_triggered &&
+        claimThrottle(
+          `stock_threshold_triggered:${selectedId}:${locationValue}`,
+          STOCK_THRESHOLD_THROTTLE_MS,
+        )
+      ) {
+        track("stock_threshold_triggered", {
+          ...base,
+          current_stock: exit.stock_after,
+          min_threshold: exit.min_threshold,
+        });
+      }
       setSuccess(
         `Salida registrada: ${formatQuantity(quantityNumber, selected.unit)} de ${selected.name} (${EXIT_REASON_LABELS[reasonValue]}) en ${formatLocation(locationValue)}.`,
       );

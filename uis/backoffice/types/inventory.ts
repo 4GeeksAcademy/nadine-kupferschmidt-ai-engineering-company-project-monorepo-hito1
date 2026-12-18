@@ -42,6 +42,10 @@ export type IngredientEntry = {
   created_at: string;
   user_uuid: string;
   unit_cost: number | null;
+  // Calculados por la API contra las entradas anteriores del mismo ingrediente, proveedor y país.
+  reference_unit_cost: number | null;
+  variance_pct: number | null;
+  price_variance_detected: boolean;
 };
 
 // Datos para registrar un consumo o merma. waste_reason solo se envía con reason "waste".
@@ -63,6 +67,10 @@ export type IngredientExit = {
   created_at: string;
   user_uuid: string;
   waste_reason: WasteReason | null;
+  // Stock del ingrediente en el local después de la salida y su mínimo.
+  stock_after: number;
+  min_threshold: number;
+  threshold_triggered: boolean;
 };
 
 // Entrada o salida que devuelve GET /inventory/orders.
