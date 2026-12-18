@@ -1,7 +1,7 @@
 from typing import Any
 
 import anyio
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi_cache import FastAPICache
 from fastapi_cache.decorator import cache
 from sqlalchemy import func
@@ -20,12 +20,15 @@ from inventory.schemas import (
     IngredientRead,
     OrderRead,
 )
+from telemetry.service import emit_server_event
 
 inventory_router = APIRouter(prefix="/inventory", tags=["inventory"])
 
 # Mismos valores que STOCK_THRESHOLDS.low en uis/backoffice/app/(authenticated)/inventory/constants.ts.
 STOCK_MIN_THRESHOLDS: dict[str, float] = {"kg": 10, "litro": 5, "unidad": 50}
 
+# Campos de stock que no se aceptan al crear un producto (C5, direct_stock_edit_rejected).
+STOCK_FIELD_NAMES = ("stock", "current_stock", "quantity")
 # Definición de ingredient_price_variance_detected (docs/telemetry/telemetry-plan.md, evento 6).
 PRICE_VARIANCE_THRESHOLD_PCT = 10
 PRICE_VARIANCE_REFERENCE_SIZE = 5
@@ -153,12 +156,33 @@ def create_product(
     data: IngredientCreate,
     session: Session = Depends(get_db),
     current_user: dict[str, Any] = Depends(get_current_user),
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+    x_session_id: str | None = Header(default=None, alias="X-Session-Id"),
 ) -> IngredientRead:
     """Crea un nuevo ingrediente.
     
     Requiere autenticación. Si el SKU ya existe, retorna 409 (Conflict).
-    El stock inicial es 0.
+    El stock inicial es 0. Si el body trae stock, retorna 422: el stock solo cambia con órdenes de entrada.
     """
+    if any(field in (data.model_extra or {}) for field in STOCK_FIELD_NAMES):
+        emit_server_event(
+            "direct_stock_edit_rejected",
+            {
+                "attempt_type": "stock_field_in_body",
+                "http_method": "POST",
+                "http_status": status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "product_category": data.category,
+                "country": data.country,
+            },
+            user_id=current_user["id"],
+            request_id=x_request_id,
+            session_id=x_session_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El stock no se puede enviar al crear un producto. Usa una orden de entrada.",
+        )
+
     # Verificar que el SKU no exista
     existing = session.exec(select(Ingredient).where(Ingredient.sku == data.sku)).first()
     if existing is not None:

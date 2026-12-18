@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ============================================================================
@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field, model_validator
 
 class IngredientCreate(BaseModel):
     """Datos para crear un ingrediente (POST /inventory/products)."""
+
+    # extra="allow" deja pasar campos no declarados (p. ej. stock) para poder detectar el intento (C5).
+    model_config = ConfigDict(extra="allow")
 
     name: str = Field(min_length=1)
     sku: str = Field(min_length=1)
