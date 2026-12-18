@@ -1,4 +1,5 @@
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -17,7 +18,9 @@ from routes.incidents import router as incidents_router
 from routes.inventory import inventory_router
 from routes.profiles import profiles_router
 from routes.suppliers import router as suppliers_router
+from routes.telemetry import telemetry_router
 from routes.users import users_router
+from telemetry.service import emit_server_event
 
 
 logger = logging.getLogger(__name__)
@@ -57,13 +60,39 @@ async def timing_middleware(request: Request, call_next):
     return response
 
 
-app.include_router(incidents_router)
+# C5 (telemetry-plan, sección 5): editar stock con PUT/PATCH/DELETE sobre productos responde 405.
+STOCK_EDIT_METHODS = {"PUT", "PATCH", "DELETE"}
+PRODUCT_PATH_RE = re.compile(r"^/inventory/products(?:/([1-9]\d*))?$")
+
+
+@app.middleware("http")
+async def stock_edit_rejection_middleware(request: Request, call_next):
+    response = await call_next(request)
+    match = PRODUCT_PATH_RE.match(request.url.path)
+    if response.status_code == 405 and request.method in STOCK_EDIT_METHODS and match:
+        properties: dict = {
+            "attempt_type": "method_not_allowed",
+            "http_method": request.method,
+            "http_status": 405,
+        }
+        if match.group(1):
+            properties["product_id"] = int(match.group(1))
+        emit_server_event(
+            "direct_stock_edit_rejected",
+            properties,
+            user_id=None,
+            request_id=request.headers.get("X-Request-Id"),
+            session_id=request.headers.get("X-Session-Id"),
+        )
+    return response
+
 app.include_router(incident_manager_router)
 app.include_router(inventory_router)
 app.include_router(suppliers_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(auth_router)
+app.include_router(telemetry_router)
 
 
 @app.exception_handler(Exception)

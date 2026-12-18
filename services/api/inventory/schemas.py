@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # ============================================================================
@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field
 
 class IngredientCreate(BaseModel):
     """Datos para crear un ingrediente (POST /inventory/products)."""
+
+    # extra="allow" deja pasar campos no declarados (p. ej. stock) para poder detectar el intento (C5).
+    model_config = ConfigDict(extra="allow")
 
     name: str = Field(min_length=1)
     sku: str = Field(min_length=1)
@@ -44,6 +47,7 @@ class IngredientEntryCreate(BaseModel):
     quantity: float = Field(gt=0)
     supplier_name: str = Field(min_length=1)
     location_id: int = Field(ge=1, le=14)
+    unit_cost: float = Field(gt=0)
 
 
 class IngredientEntryRead(BaseModel):
@@ -56,6 +60,10 @@ class IngredientEntryRead(BaseModel):
     location_id: int
     created_at: datetime
     user_uuid: str
+    unit_cost: float | None = None
+    reference_unit_cost: float | None = None
+    variance_pct: float | None = None
+    price_variance_detected: bool = False
 
 
 # ============================================================================
@@ -70,6 +78,15 @@ class IngredientExitCreate(BaseModel):
     quantity: float = Field(gt=0)
     reason: Literal["consumption", "waste"]
     location_id: int = Field(ge=1, le=14)
+    waste_reason: Literal["expired", "kitchen_error", "theft_suspected"] | None = None
+
+    @model_validator(mode="after")
+    def check_waste_reason(self) -> "IngredientExitCreate":
+        if self.reason == "waste" and self.waste_reason is None:
+            raise ValueError("waste_reason es obligatorio cuando reason es 'waste'.")
+        if self.reason == "consumption" and self.waste_reason is not None:
+            raise ValueError("waste_reason solo se permite cuando reason es 'waste'.")
+        return self
 
 
 class IngredientExitRead(BaseModel):
@@ -82,6 +99,10 @@ class IngredientExitRead(BaseModel):
     location_id: int
     created_at: datetime
     user_uuid: str
+    waste_reason: str | None = None
+    stock_after: float
+    min_threshold: float
+    threshold_triggered: bool
 
 
 # ============================================================================
@@ -105,5 +126,7 @@ class OrderRead(BaseModel):
     location_id: int
     supplier_name: str | None  # Solo en inbound
     reason: str | None  # Solo en outbound
+    unit_cost: float | None  # Solo en inbound
+    waste_reason: str | None  # Solo en outbound
     user_uuid: str
     created_at: datetime

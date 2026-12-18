@@ -16,20 +16,24 @@ INGREDIENTS_SEED = [
     {"name": "Caja para llevar (M)", "sku": "BRS-PKG-001", "unit": "unidad", "category": "packaging", "country": "CO"},
 ]
 
-# (sku, quantity, supplier_name, location_id)
+# (sku, quantity, supplier_name, location_id, unit_cost)
+# unit_cost: valores de ejemplo; el código no define moneda por local
 ENTRIES_SEED = [
-    ("BRS-BEEF-001", 50, "Carnes del Valle S.A.", 1),
-    ("BRS-BEEF-001", 30, "Carnes del Valle S.A.", 2),
-    ("BRS-PORK-001", 40, "MiamiMeat Co.", 10),
-    ("BRS-SAUCE-001", 20, "Salsas Artesanales Ltda.", 1),
+    ("BRS-BEEF-001", 50, "Carnes del Valle S.A.", 1, 25000.0),
+    ("BRS-BEEF-001", 30, "Carnes del Valle S.A.", 2, 25000.0),
+    ("BRS-PORK-001", 40, "MiamiMeat Co.", 10, 9.5),
+    ("BRS-SAUCE-001", 20, "Salsas Artesanales Ltda.", 1, 12000.0),
 ]
 
-# (sku, quantity, reason, location_id)
+# (sku, quantity, reason, location_id, waste_reason)
+# waste_reason solo aplica cuando reason == "waste"; en consumos va None
 EXITS_SEED = [
-    ("BRS-BEEF-001", 25, "consumption", 1),
-    ("BRS-BEEF-001", 3, "waste", 2),
-    ("BRS-PORK-001", 15, "consumption", 10),
-    ("BRS-SAUCE-001", 5, "consumption", 1),
+    ("BRS-BEEF-001", 25, "consumption", 1, None),
+    ("BRS-BEEF-001", 3, "waste", 2, "expired"),
+    ("BRS-PORK-001", 15, "consumption", 10, None),
+    ("BRS-SAUCE-001", 5, "consumption", 1, None),
+    ("BRS-PORK-001", 2, "waste", 10, "kitchen_error"),
+    ("BRS-SAUCE-001", 1, "waste", 1, "theft_suspected"),
 ]
 
 
@@ -61,7 +65,7 @@ def main() -> None:
         }
 
         # Las entradas se crean antes que las salidas
-        for sku, quantity, supplier_name, location_id in ENTRIES_SEED:
+        for sku, quantity, supplier_name, location_id, unit_cost in ENTRIES_SEED:
             session.add(
                 IngredientEntry(
                     ingredient_id=ids_by_sku[sku],
@@ -69,10 +73,11 @@ def main() -> None:
                     supplier_name=supplier_name,
                     location_id=location_id,
                     user_uuid=next(user_uuids),
+                    unit_cost=unit_cost,
                 )
             )
 
-        for sku, quantity, reason, location_id in EXITS_SEED:
+        for sku, quantity, reason, location_id, waste_reason in EXITS_SEED:
             session.add(
                 IngredientExit(
                     ingredient_id=ids_by_sku[sku],
@@ -80,6 +85,7 @@ def main() -> None:
                     reason=reason,
                     location_id=location_id,
                     user_uuid=next(user_uuids),
+                    waste_reason=waste_reason,
                 )
             )
 
@@ -87,9 +93,9 @@ def main() -> None:
 
     # Stock esperado: entradas menos salidas por SKU (0 si no hay órdenes)
     stock = {ingredient["sku"]: 0 for ingredient in INGREDIENTS_SEED}
-    for sku, quantity, _, _ in ENTRIES_SEED:
+    for sku, quantity, _, _, _ in ENTRIES_SEED:
         stock[sku] += quantity
-    for sku, quantity, _, _ in EXITS_SEED:
+    for sku, quantity, _, _, _ in EXITS_SEED:
         stock[sku] -= quantity
 
     print(f"Semillas cargadas: {len(INGREDIENTS_SEED)} ingredientes, "

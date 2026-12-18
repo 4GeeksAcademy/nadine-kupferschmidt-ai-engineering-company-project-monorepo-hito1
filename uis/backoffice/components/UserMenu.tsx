@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { setTelemetryUser } from "@/services/telemetry";
 import LogoutButton from "./LogoutButton";
 
 export default function UserMenu() {
@@ -15,6 +16,7 @@ export default function UserMenu() {
     apiFetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (data?.id) setTelemetryUser(data.id);
         if (active) setEmail(data?.email || "Mi cuenta");
       })
       .catch(() => {

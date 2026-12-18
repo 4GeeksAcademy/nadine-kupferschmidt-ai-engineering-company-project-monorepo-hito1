@@ -1,7 +1,7 @@
 from typing import Any
 
 import anyio
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi_cache import FastAPICache
 from fastapi_cache.decorator import cache
 from sqlalchemy import func
@@ -20,8 +20,19 @@ from inventory.schemas import (
     IngredientRead,
     OrderRead,
 )
+from telemetry.service import emit_server_event
 
 inventory_router = APIRouter(prefix="/inventory", tags=["inventory"])
+
+# Mismos valores que STOCK_THRESHOLDS.low en uis/backoffice/app/(authenticated)/inventory/constants.ts.
+STOCK_MIN_THRESHOLDS: dict[str, float] = {"kg": 10, "litro": 5, "unidad": 50}
+
+# Campos de stock que no se aceptan al crear un producto (C5, direct_stock_edit_rejected).
+STOCK_FIELD_NAMES = ("stock", "current_stock", "quantity")
+# Definición de ingredient_price_variance_detected (docs/telemetry/telemetry-plan.md, evento 6).
+PRICE_VARIANCE_THRESHOLD_PCT = 10
+PRICE_VARIANCE_REFERENCE_SIZE = 5
+PRICE_VARIANCE_MIN_HISTORY = 3
 
 
 def compute_stock(session: Session, ingredient_id: int) -> float:
@@ -44,6 +55,50 @@ def compute_stock(session: Session, ingredient_id: int) -> float:
     total_exits = session.exec(stmt_exits).one()
 
     return float(total_entries) - float(total_exits)
+
+
+def compute_stock_by_location(
+    session: Session, ingredient_id: int, location_id: int
+) -> float:
+    """Calcula el stock de un ingrediente solo en un local: entradas - salidas de ese local."""
+    stmt_entries = select(func.coalesce(func.sum(IngredientEntry.quantity), 0)).where(
+        IngredientEntry.ingredient_id == ingredient_id,
+        IngredientEntry.location_id == location_id,
+    )
+    total_entries = session.exec(stmt_entries).one()
+
+    stmt_exits = select(func.coalesce(func.sum(IngredientExit.quantity), 0)).where(
+        IngredientExit.ingredient_id == ingredient_id,
+        IngredientExit.location_id == location_id,
+    )
+    total_exits = session.exec(stmt_exits).one()
+
+    return float(total_entries) - float(total_exits)
+
+
+def compute_reference_unit_cost(
+    session: Session, ingredient_id: int, supplier_name: str
+) -> float | None:
+    """Promedio de unit_cost de las últimas entradas previas del mismo ingrediente y proveedor.
+
+    Solo cuenta entradas con costo positivo. Retorna None si hay menos de
+    PRICE_VARIANCE_MIN_HISTORY entradas, para no evaluar la variación.
+    """
+    stmt = (
+        select(IngredientEntry.unit_cost)
+        .where(
+            IngredientEntry.ingredient_id == ingredient_id,
+            IngredientEntry.supplier_name == supplier_name,
+            IngredientEntry.unit_cost.is_not(None),
+            IngredientEntry.unit_cost > 0,
+        )
+        .order_by(IngredientEntry.created_at.desc(), IngredientEntry.id.desc())
+        .limit(PRICE_VARIANCE_REFERENCE_SIZE)
+    )
+    costs = session.exec(stmt).all()
+    if len(costs) < PRICE_VARIANCE_MIN_HISTORY:
+        return None
+    return sum(costs) / len(costs)
 
 
 # El stock no depende del usuario, por eso la clave es compartida entre usuarios.
@@ -101,12 +156,33 @@ def create_product(
     data: IngredientCreate,
     session: Session = Depends(get_db),
     current_user: dict[str, Any] = Depends(get_current_user),
+    x_request_id: str | None = Header(default=None, alias="X-Request-Id"),
+    x_session_id: str | None = Header(default=None, alias="X-Session-Id"),
 ) -> IngredientRead:
     """Crea un nuevo ingrediente.
     
     Requiere autenticación. Si el SKU ya existe, retorna 409 (Conflict).
-    El stock inicial es 0.
+    El stock inicial es 0. Si el body trae stock, retorna 422: el stock solo cambia con órdenes de entrada.
     """
+    if any(field in (data.model_extra or {}) for field in STOCK_FIELD_NAMES):
+        emit_server_event(
+            "direct_stock_edit_rejected",
+            {
+                "attempt_type": "stock_field_in_body",
+                "http_method": "POST",
+                "http_status": status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "product_category": data.category,
+                "country": data.country,
+            },
+            user_id=current_user["id"],
+            request_id=x_request_id,
+            session_id=x_session_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="El stock no se puede enviar al crear un producto. Usa una orden de entrada.",
+        )
+
     # Verificar que el SKU no exista
     existing = session.exec(select(Ingredient).where(Ingredient.sku == data.sku)).first()
     if existing is not None:
@@ -190,6 +266,19 @@ def create_inbound_order(
             detail=f"Ingrediente con ID {data.ingredient_id} no encontrado.",
         )
 
+    # Calcular la referencia antes de guardar la entrada nueva
+    reference_unit_cost = compute_reference_unit_cost(
+        session, data.ingredient_id, data.supplier_name
+    )
+    variance_pct: float | None = None
+    price_variance_detected = False
+    if reference_unit_cost is not None:
+        raw_variance_pct = (
+            (data.unit_cost - reference_unit_cost) / reference_unit_cost * 100
+        )
+        variance_pct = round(raw_variance_pct, 2)
+        price_variance_detected = abs(raw_variance_pct) > PRICE_VARIANCE_THRESHOLD_PCT
+
     # Crear entrada
     entry = IngredientEntry(
         ingredient_id=data.ingredient_id,
@@ -197,6 +286,7 @@ def create_inbound_order(
         supplier_name=data.supplier_name,
         location_id=data.location_id,
         user_uuid=current_user["id"],
+        unit_cost=data.unit_cost,
     )
     session.add(entry)
     session.commit()
@@ -211,6 +301,10 @@ def create_inbound_order(
         location_id=entry.location_id,
         created_at=entry.created_at,
         user_uuid=entry.user_uuid,
+        unit_cost=entry.unit_cost,
+        reference_unit_cost=reference_unit_cost,
+        variance_pct=variance_pct,
+        price_variance_detected=price_variance_detected,
     )
 
 
@@ -251,6 +345,8 @@ def create_outbound_order(
             ),
         )
 
+    stock_before = compute_stock_by_location(session, data.ingredient_id, data.location_id)
+
     # Crear salida
     exit_record = IngredientExit(
         ingredient_id=data.ingredient_id,
@@ -258,11 +354,16 @@ def create_outbound_order(
         reason=data.reason,
         location_id=data.location_id,
         user_uuid=current_user["id"],
+        waste_reason=data.waste_reason,
     )
     session.add(exit_record)
     session.commit()
     session.refresh(exit_record)
     anyio.from_thread.run(FastAPICache.clear, "inventory")
+
+    stock_after = compute_stock_by_location(session, data.ingredient_id, data.location_id)
+    min_threshold = STOCK_MIN_THRESHOLDS[ingredient.unit]
+    threshold_triggered = stock_before > min_threshold and stock_after <= min_threshold
 
     return IngredientExitRead(
         id=exit_record.id,
@@ -272,6 +373,10 @@ def create_outbound_order(
         location_id=exit_record.location_id,
         created_at=exit_record.created_at,
         user_uuid=exit_record.user_uuid,
+        waste_reason=exit_record.waste_reason,
+        stock_after=stock_after,
+        min_threshold=min_threshold,
+        threshold_triggered=threshold_triggered,
     )
 
 
@@ -294,7 +399,9 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
             quantity=entry.quantity,
             location_id=entry.location_id,
             supplier_name=entry.supplier_name,
+            unit_cost=entry.unit_cost,
             reason=None,
+            waste_reason=None,
             user_uuid=entry.user_uuid,
             created_at=entry.created_at,
         )
@@ -313,7 +420,9 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
             quantity=exit_record.quantity,
             location_id=exit_record.location_id,
             supplier_name=None,
+            unit_cost=None,
             reason=exit_record.reason,
+            waste_reason=exit_record.waste_reason,
             user_uuid=exit_record.user_uuid,
             created_at=exit_record.created_at,
         )

@@ -6,6 +6,7 @@ import { Suspense, useState, type FormEvent } from "react";
 import PasswordInput from "@/components/PasswordInput";
 import BrandLogo from "@/components/BrandLogo";
 import { setToken } from "@/lib/auth";
+import { startTelemetrySession, track } from "@/services/telemetry";
 
 type LoginResponse = {
   access_token: string;
@@ -58,6 +59,8 @@ export default function LoginPage() {
       }
 
       setToken(data.access_token);
+      startTelemetrySession();
+      track("login_succeeded", { auth_method: "password" });
       router.replace("/");
     } catch {
       setError("Ocurrió un error al iniciar sesión. Intentá de nuevo.");
