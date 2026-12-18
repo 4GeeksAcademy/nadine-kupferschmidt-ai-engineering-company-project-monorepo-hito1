@@ -17,6 +17,7 @@ from routes.incidents import router as incidents_router
 from routes.inventory import inventory_router
 from routes.profiles import profiles_router
 from routes.suppliers import router as suppliers_router
+from routes.telemetry import telemetry_router
 from routes.users import users_router
 
 
@@ -64,6 +65,7 @@ app.include_router(suppliers_router)
 app.include_router(users_router)
 app.include_router(profiles_router)
 app.include_router(auth_router)
+app.include_router(telemetry_router)
 
 
 @app.exception_handler(Exception)
