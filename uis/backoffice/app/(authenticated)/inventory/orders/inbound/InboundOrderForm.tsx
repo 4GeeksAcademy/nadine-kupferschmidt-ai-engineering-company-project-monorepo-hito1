@@ -10,6 +10,8 @@ import {
   UNIT_LABELS,
   formatLocation,
   formatQuantity,
+  getLocationCurrency,
+  getLocationLabel,
 } from "../../constants";
 
 type SuccessInfo = {
@@ -34,6 +36,7 @@ export default function InboundOrderForm() {
   const [ingredientId, setIngredientId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [supplierName, setSupplierName] = useState("");
+  const [unitCost, setUnitCost] = useState("");
   const [locationId, setLocationId] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -66,6 +69,7 @@ export default function InboundOrderForm() {
 
   const selected = ingredients.find((item) => String(item.id) === ingredientId);
   const unitLabel = selected ? UNIT_LABELS[selected.unit].plural : "";
+  const currency = locationId ? getLocationCurrency(Number(locationId)) : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,6 +81,7 @@ export default function InboundOrderForm() {
     const quantityValue = Number(quantity);
     const locationValue = Number(locationId);
     const supplierValue = supplierName.trim();
+    const unitCostValue = Number(unitCost);
 
     setSaving(true);
     try {
@@ -85,6 +90,7 @@ export default function InboundOrderForm() {
         quantity: quantityValue,
         supplier_name: supplierValue,
         location_id: locationValue,
+        unit_cost: unitCostValue,
       });
       setSuccess({
         quantityText: formatQuantity(quantityValue, selected.unit),
@@ -94,6 +100,7 @@ export default function InboundOrderForm() {
       setIngredientId("");
       setQuantity("");
       setSupplierName("");
+      setUnitCost("");
       setLocationId("");
     } catch (cause) {
       setSubmitError(cause instanceof Error ? cause.message : GENERAL_ERROR);
@@ -170,6 +177,22 @@ export default function InboundOrderForm() {
           />
         </div>
 
+        <div className="flex flex-col gap-1">
+          <label htmlFor="inbound-unit-cost" className="text-sm text-bo-muted">
+            {currency ? `Costo unitario (${currency})` : "Costo unitario"}
+          </label>
+          <input
+            id="inbound-unit-cost"
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            value={unitCost}
+            onChange={(event) => setUnitCost(event.target.value)}
+            className={fieldClass}
+          />
+        </div>
+
         <div className="flex flex-col gap-1 sm:col-span-2">
           <label htmlFor="inbound-location" className="text-sm text-bo-muted">
             Local
@@ -184,7 +207,7 @@ export default function InboundOrderForm() {
             <option value="">Elegí un local</option>
             {LOCATION_IDS.map((id) => (
               <option key={id} value={id}>
-                {formatLocation(id)}
+                {getLocationLabel(id)}
               </option>
             ))}
           </select>

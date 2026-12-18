@@ -9,13 +9,15 @@ import {
   getIngredient,
   listIngredients,
 } from "@/lib/inventory";
-import type { ExitReason, Ingredient } from "@/types/inventory";
+import type { ExitReason, Ingredient, WasteReason } from "@/types/inventory";
 import {
   EXIT_REASON_LABELS,
   LOCATION_IDS,
   UNIT_LABELS,
+  WASTE_REASON_LABELS,
   formatLocation,
   formatQuantity,
+  getLocationLabel,
   getStockLevel,
 } from "../../constants";
 import StockIndicator from "../../StockIndicator";
@@ -52,6 +54,7 @@ export default function OutboundOrderForm() {
   const [ingredientId, setIngredientId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
+  const [wasteReason, setWasteReason] = useState("");
   const [locationId, setLocationId] = useState("");
 
   const [stockState, setStockState] = useState<StockState | null>(null);
@@ -128,6 +131,8 @@ export default function OutboundOrderForm() {
         quantity: quantityNumber,
         reason: reasonValue,
         location_id: locationValue,
+        // Solo las mermas llevan razón; en consumos no se envía el campo.
+        ...(reasonValue === "waste" ? { waste_reason: wasteReason as WasteReason } : {}),
       });
       setSuccess(
         `Salida registrada: ${formatQuantity(quantityNumber, selected.unit)} de ${selected.name} (${EXIT_REASON_LABELS[reasonValue]}) en ${formatLocation(locationValue)}.`,
@@ -135,6 +140,7 @@ export default function OutboundOrderForm() {
       setIngredientId("");
       setQuantity("");
       setReason("");
+      setWasteReason("");
       setLocationId("");
       setStockState(null);
     } catch (cause) {
@@ -256,7 +262,10 @@ export default function OutboundOrderForm() {
             id="outbound-reason"
             value={reason}
             required
-            onChange={(event) => setReason(event.target.value)}
+            onChange={(event) => {
+              setReason(event.target.value);
+              setWasteReason("");
+            }}
             className={fieldClass}
           >
             <option value="">Elegí un motivo</option>
@@ -267,6 +276,28 @@ export default function OutboundOrderForm() {
             ))}
           </select>
         </div>
+
+        {reason === "waste" && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="outbound-waste-reason" className="text-sm text-bo-muted">
+              Razón de la merma
+            </label>
+            <select
+              id="outbound-waste-reason"
+              value={wasteReason}
+              required
+              onChange={(event) => setWasteReason(event.target.value)}
+              className={fieldClass}
+            >
+              <option value="">Elegí una razón</option>
+              {(Object.keys(WASTE_REASON_LABELS) as WasteReason[]).map((value) => (
+                <option key={value} value={value}>
+                  {WASTE_REASON_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1 sm:col-span-2">
           <label htmlFor="outbound-location" className="text-sm text-bo-muted">
@@ -282,7 +313,7 @@ export default function OutboundOrderForm() {
             <option value="">Elegí un local</option>
             {LOCATION_IDS.map((id) => (
               <option key={id} value={id}>
-                {formatLocation(id)}
+                {getLocationLabel(id)}
               </option>
             ))}
           </select>
