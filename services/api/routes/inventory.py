@@ -197,6 +197,7 @@ def create_inbound_order(
         supplier_name=data.supplier_name,
         location_id=data.location_id,
         user_uuid=current_user["id"],
+        unit_cost=data.unit_cost,
     )
     session.add(entry)
     session.commit()
@@ -211,6 +212,7 @@ def create_inbound_order(
         location_id=entry.location_id,
         created_at=entry.created_at,
         user_uuid=entry.user_uuid,
+        unit_cost=entry.unit_cost,
     )
 
 
@@ -258,6 +260,7 @@ def create_outbound_order(
         reason=data.reason,
         location_id=data.location_id,
         user_uuid=current_user["id"],
+        waste_reason=data.waste_reason,
     )
     session.add(exit_record)
     session.commit()
@@ -272,6 +275,7 @@ def create_outbound_order(
         location_id=exit_record.location_id,
         created_at=exit_record.created_at,
         user_uuid=exit_record.user_uuid,
+        waste_reason=exit_record.waste_reason,
     )
 
 
@@ -294,7 +298,9 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
             quantity=entry.quantity,
             location_id=entry.location_id,
             supplier_name=entry.supplier_name,
+            unit_cost=entry.unit_cost,
             reason=None,
+            waste_reason=None,
             user_uuid=entry.user_uuid,
             created_at=entry.created_at,
         )
@@ -313,7 +319,9 @@ def list_orders(session: Session = Depends(get_db)) -> list[OrderRead]:
             quantity=exit_record.quantity,
             location_id=exit_record.location_id,
             supplier_name=None,
+            unit_cost=None,
             reason=exit_record.reason,
+            waste_reason=exit_record.waste_reason,
             user_uuid=exit_record.user_uuid,
             created_at=exit_record.created_at,
         )

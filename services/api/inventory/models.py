@@ -37,6 +37,8 @@ class IngredientEntry(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utc_now)
     # UUID del usuario de TinyDB; no es clave foránea
     user_uuid: str
+    # Costo por unidad en la moneda del local; None en filas anteriores a este campo
+    unit_cost: float | None = None
 
     # lazy="selectin" carga todos los ingredientes de una lista en una sola consulta (evita N+1)
     ingredient: Ingredient | None = Relationship(
@@ -58,6 +60,8 @@ class IngredientExit(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utc_now)
     # UUID del usuario de TinyDB; no es clave foránea
     user_uuid: str
+    # "expired", "kitchen_error" o "theft_suspected"; solo con reason "waste". None en filas anteriores
+    waste_reason: str | None = None
 
     # lazy="selectin" carga todos los ingredientes de una lista en una sola consulta (evita N+1)
     ingredient: Ingredient | None = Relationship(
